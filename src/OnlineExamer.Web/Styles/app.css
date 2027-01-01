@@ -1,0 +1,102 @@
+@import "tailwindcss" source(none);
+@source "../Components";
+@source "../Features";
+
+@theme {
+  --font-sans: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+  --color-brand-50: oklch(0.97 0.015 277);
+  --color-brand-100: oklch(0.93 0.035 277);
+  --color-brand-200: oklch(0.87 0.065 277);
+  --color-brand-500: oklch(0.59 0.19 277);
+  --color-brand-600: oklch(0.51 0.21 277);
+  --color-brand-700: oklch(0.45 0.2 277);
+  --color-brand-900: oklch(0.32 0.13 277);
+}
+
+/* A utility, so that it also works with breakpoints, such as sm:card. */
+@utility card {
+  @apply rounded-xl border border-slate-200 bg-white shadow-xs;
+}
+
+@layer base {
+  button:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brand-500);
+    outline-offset: 2px;
+  }
+
+  /* Blazor moves focus here after navigation so screen readers announce the page. It is not a control. */
+  h1:focus {
+    outline: none;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .btn-primary {
+    @apply bg-brand-600 text-white hover:bg-brand-700;
+  }
+
+  .btn-secondary {
+    @apply border border-slate-300 bg-white text-slate-700 hover:bg-slate-50;
+  }
+
+  .btn-danger {
+    @apply bg-red-600 text-white hover:bg-red-700;
+  }
+
+  .btn-danger-quiet {
+    @apply border border-red-200 bg-white text-red-700 hover:bg-red-50;
+  }
+
+  .card-link {
+    @apply card flex items-center gap-4 p-5 transition hover:border-brand-500 hover:shadow-md;
+  }
+
+  .input {
+    @apply block min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-base text-slate-900 placeholder:text-slate-500 sm:text-sm;
+  }
+
+  .input.invalid {
+    @apply border-red-500;
+  }
+
+  .label {
+    @apply mb-1.5 block text-sm font-medium text-slate-700;
+  }
+
+  .validation-message {
+    @apply mt-1 text-sm text-red-700;
+  }
+
+  .progress {
+    @apply block h-2 w-full appearance-none overflow-hidden rounded-full bg-slate-200;
+
+    &::-webkit-progress-bar {
+      @apply bg-slate-200;
+    }
+
+    &::-webkit-progress-value {
+      @apply bg-brand-600;
+    }
+
+    &::-moz-progress-bar {
+      @apply bg-brand-600;
+    }
+  }
+
+  .nav-link {
+    @apply flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900;
+  }
+
+  .nav-link.active {
+    @apply bg-brand-50 text-brand-700;
+  }
+}
