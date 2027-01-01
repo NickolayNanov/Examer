@@ -36,5 +36,11 @@ jobs:
           docker compose up --build --detach
       - name: Wait until it is healthy
         run: curl --fail --silent --retry 30 --retry-delay 2 --retry-all-errors http://localhost:8080/health
+      - name: Check that every script and style on the home page is in the image
+        run: |
+          files=$(curl --fail --silent http://localhost:8080/ | grep -oE '(src|href)="[^"]+\.(js|css)"' | cut -d '"' -f 2)
+          echo "$files"
+          echo "$files" | grep -q blazor.web
+          for file in $files; do curl --fail --silent --show-error --output /dev/null "http://localhost:8080/$file"; done
       - if: failure()
         run: docker compose logs

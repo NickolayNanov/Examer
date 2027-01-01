@@ -3,6 +3,8 @@
   <PropertyGroup>
     <UserSecretsId>aspnet-OnlineExamer.Web-A99E1916-43E0-4B09-9FA7-D9B5E38899C0</UserSecretsId>
     <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
+    <!-- Without this, a restore that runs before the .razor files are copied, as in Docker, leaves out blazor.web.js. -->
+    <RequiresAspNetWebAssets>true</RequiresAspNetWebAssets>
     <NpmStampFile>node_modules/.package-lock.json</NpmStampFile>
   </PropertyGroup>
 
