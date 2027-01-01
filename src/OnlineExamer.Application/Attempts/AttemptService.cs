@@ -8,7 +8,7 @@ namespace OnlineExamer.Application.Attempts;
 public interface IAttemptService
 {
     /// <summary>Continues the student's open attempt at this exam, or starts one. Null when there is no such exam.</summary>
-    Task<OpenAttempt?> StartOrResumeAsync(string subjectSlug, int year, CancellationToken cancellationToken = default);
+    Task<OpenAttempt?> StartOrResumeAsync(string subjectSlug, string examSlug, CancellationToken cancellationToken = default);
 
     /// <summary>Saves the options picked for one question, replacing the earlier ones.</summary>
     Task<Result> SaveAnswerAsync(
@@ -37,14 +37,15 @@ internal sealed class AttemptService(IExamerDbContextFactory contextFactory, ICu
 
     private DateTime Now => timeProvider.GetUtcNow().UtcDateTime;
 
-    public async Task<OpenAttempt?> StartOrResumeAsync(string subjectSlug, int year, CancellationToken cancellationToken = default)
+    public async Task<OpenAttempt?> StartOrResumeAsync(string subjectSlug, string examSlug, CancellationToken cancellationToken = default)
     {
         var user = await currentUser.RequireUserAsync();
         subjectSlug = subjectSlug.ToLowerInvariant();
+        examSlug = examSlug.ToLowerInvariant();
 
         await using var context = await contextFactory.CreateAsync(cancellationToken);
         var exam = await WithQuestions(context.Exams.Include(exam => exam.Subject))
-            .SingleOrDefaultAsync(exam => exam.Subject.Slug == subjectSlug && exam.Year == year, cancellationToken);
+            .SingleOrDefaultAsync(exam => exam.Subject.Slug == subjectSlug && exam.Slug == examSlug, cancellationToken);
         if (exam is null || exam.Questions.Count == 0)
         {
             return null;
@@ -75,7 +76,7 @@ internal sealed class AttemptService(IExamerDbContextFactory contextFactory, ICu
         return new OpenAttempt(
             attempt.Id,
             exam.Subject.Name,
-            exam.Year,
+            Exam.Label(exam.Year, exam.Edition),
             [.. Numbered(exam).Select(item => new OpenQuestion(
                 item.Question.Id, item.Number, item.Question.Type, item.Question.Text, item.Question.Points, item.Question.ImageUrl,
                 [.. InOrder(item.Question.Options).Select(option => new OpenOption(option.Id, option.Text))],
@@ -195,7 +196,8 @@ internal sealed class AttemptService(IExamerDbContextFactory contextFactory, ICu
             .SingleAsync(exam => exam.Id == attempt.ExamId, cancellationToken);
         var selected = attempt.Answers.ToLookup(answer => answer.QuestionId, answer => answer.OptionId);
         var summary = new AttemptSummary(
-            attempt.Id, exam.Subject.Name, exam.Subject.Slug, exam.Year, attempt.SubmittedAt!.Value, attempt.Score, attempt.MaxScore);
+            attempt.Id, exam.Subject.Name, exam.Subject.Slug, Exam.Label(exam.Year, exam.Edition), exam.Slug,
+            attempt.SubmittedAt!.Value, attempt.Score, attempt.MaxScore);
         return new AttemptReview(
             summary,
             [.. Numbered(exam).Select(item => Review(item.Question, item.Number, [.. selected[item.Question.Id]]))]);
@@ -237,7 +239,8 @@ internal sealed class AttemptService(IExamerDbContextFactory contextFactory, ICu
         context.Attempts.AsNoTracking().Where(attempt => attempt.UserId == userId && attempt.SubmittedAt != null);
 
     private static readonly Expression<Func<Attempt, AttemptSummary>> ToSummary = attempt => new AttemptSummary(
-        attempt.Id, attempt.Exam.Subject.Name, attempt.Exam.Subject.Slug, attempt.Exam.Year,
+        attempt.Id, attempt.Exam.Subject.Name, attempt.Exam.Subject.Slug,
+        Exam.Label(attempt.Exam.Year, attempt.Exam.Edition), attempt.Exam.Slug,
         attempt.SubmittedAt!.Value, attempt.Score, attempt.MaxScore);
 
     private static IQueryable<Exam> WithQuestions(IQueryable<Exam> exams) =>

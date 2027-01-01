@@ -1,4 +1,4 @@
-@page "/izpiti/{Subject}/{Year:int}/reshi"
+@page "/izpiti/{Subject}/{Exam}/reshi"
 @attribute [Authorize]
 @rendermode InteractiveServer
 
@@ -8,7 +8,7 @@
 }
 else
 {
-    <PageHeader Title="@($"{Attempt.SubjectName} - {Attempt.Year} г.")" BackHref="@($"izpiti/{Subject}/{Year}")" BackText="За изпита"
+    <PageHeader Title="@($"{Attempt.SubjectName} - {Attempt.ExamLabel}")" BackHref="@($"izpiti/{Subject}/{Exam}")" BackText="За изпита"
                 Description="Отговорите се запазват автоматично. Можете да затворите страницата и да продължите по-късно." />
 
     <div class="gap-8 pb-24 lg:grid lg:grid-cols-[minmax(0,1fr)_16rem] lg:pb-0">
@@ -55,7 +55,7 @@ else
                 <nav aria-label="Въпроси" class="mt-4 grid grid-cols-6 gap-1.5">
                     @foreach (var question in Attempt.Questions.Where(question => question.Number is not null))
                     {
-                        <a href="@($"izpiti/{Subject}/{Year}/reshi#{Anchor(question)}")" aria-label="@NavigatorLabel(question)"
+                        <a href="@($"izpiti/{Subject}/{Exam}/reshi#{Anchor(question)}")" aria-label="@NavigatorLabel(question)"
                            class="flex aspect-square items-center justify-center rounded-md text-xs font-semibold @NavigatorClass(question)">@question.Number</a>
                     }
                 </nav>

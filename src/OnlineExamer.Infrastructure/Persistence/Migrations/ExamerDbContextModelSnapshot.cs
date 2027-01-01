@@ -16,7 +16,7 @@ partial class ExamerDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20270101140945_BulgarianSubjectAddresses";
+    public override string LastMigrationId => "20270101145929_ExamEditions";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -321,6 +321,18 @@ partial class ExamerDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("created_at");
 
+                b.Property<string>("Edition")
+                    .IsRequired()
+                    .HasMaxLength(60)
+                    .HasColumnType("character varying(60)")
+                    .HasColumnName("edition");
+
+                b.Property<string>("Slug")
+                    .IsRequired()
+                    .HasMaxLength(180)
+                    .HasColumnType("character varying(180)")
+                    .HasColumnName("slug");
+
                 b.Property<int>("SubjectId")
                     .HasColumnType("integer")
                     .HasColumnName("subject_id");
@@ -332,9 +344,9 @@ partial class ExamerDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id")
                     .HasName("pk_exams");
 
-                b.HasIndex("SubjectId", "Year")
+                b.HasIndex("SubjectId", "Slug")
                     .IsUnique()
-                    .HasDatabaseName("ix_exams_subject_id_year");
+                    .HasDatabaseName("ix_exams_subject_id_slug");
 
                 b.ToTable("exams");
             });
@@ -499,6 +511,19 @@ partial class ExamerDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("UserNameIndex");
 
                 b.ToTable("AspNetUsers");
+            });
+
+        modelBuilder.Entity("OnlineExamer.Infrastructure.Seeding.SeededExam", b =>
+            {
+                b.Property<string>("FileName")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("file_name");
+
+                b.HasKey("FileName")
+                    .HasName("pk_seeded_exams");
+
+                b.ToTable("seeded_exams");
             });
 
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>

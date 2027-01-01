@@ -20,7 +20,7 @@ public sealed partial class SolveExam(
 
     [Parameter] public string Subject { get; set; } = "";
 
-    [Parameter] public int Year { get; set; }
+    [Parameter] public string Exam { get; set; } = "";
 
     /// <summary>
     /// Carried from the first render to the live connection, so the exam is loaded once. After a long disconnect it is
@@ -39,7 +39,7 @@ public sealed partial class SolveExam(
 
     protected override async Task OnInitializedAsync()
     {
-        Attempt ??= await attempts.StartOrResumeAsync(Subject, Year);
+        Attempt ??= await attempts.StartOrResumeAsync(Subject, Exam);
         if (Attempt is null)
         {
             navigation.NotFound();

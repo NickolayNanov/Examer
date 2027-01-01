@@ -42,7 +42,7 @@ public class QuestionScoringTests
     [Fact]
     public void Submitting_adds_up_the_points_and_can_happen_only_once()
     {
-        var exam = new Exam(new Subject("Математика", "math"), 2020, Now);
+        var exam = new Exam(new Subject("Математика", "math"), 2020, "", Now);
         exam.AddQuestion(WithIds(Question.Choice(QuestionType.SingleChoice, "?", 3, [("a", true), ("b", false)]), 1));
         exam.AddQuestion(WithIds(Question.Choice(QuestionType.SingleChoice, "?", 2, [("a", true), ("b", false)]), 2));
         exam.AddQuestion(WithIds(Question.Open("?"), 3));

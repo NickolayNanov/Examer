@@ -32,6 +32,7 @@ app.UseAuthorization();
 app.UseAntiforgery();
 
 app.MapStaticAssets();
+app.MapExamPictures();
 app.MapHealthChecks("/health");
 app.MapLogout();
 app.MapSearchEngines();

@@ -1,3 +1,4 @@
+using System.Reflection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -19,19 +20,18 @@ public sealed class DatabaseInitializer(
     ILogger<DatabaseInitializer> logger)
 {
     private static readonly string[] Subjects =
-        ["Биология", "История", "Математика", "География", "Английски език", "Български език", "Психология"];
+    [
+        "Български език", "Математика", "История", "География", "Биология", "Химия", "Физика", "Философия", "Психология",
+        "Английски език", "Немски език", "Френски език", "Испански език", "Италиански език", "Руски език",
+        "Информатика", "Информационни технологии", "Предприемачество", "Музика", "Изобразително изкуство",
+    ];
 
     public async Task InitializeAsync(CancellationToken cancellationToken = default)
     {
         await context.Database.MigrateAsync(cancellationToken);
         await SeedRolesAndAdminAsync();
 
-        // Only a new database has no subjects, so exams that an admin deletes don't come back.
-        if (!await context.Subjects.AnyAsync(cancellationToken))
-        {
-            AddSubjectsAndExams();
-            await context.SaveChangesAsync(cancellationToken);
-        }
+        await LoadNewExamsAsync(cancellationToken);
     }
 
     private async Task SeedRolesAndAdminAsync()
@@ -52,25 +52,61 @@ public sealed class DatabaseInitializer(
         }
     }
 
-    private void AddSubjectsAndExams()
+    /// <summary>Loads the exam files that this database has not had yet. The first start loads hundreds of them.</summary>
+    private async Task LoadNewExamsAsync(CancellationToken cancellationToken)
     {
-        var now = timeProvider.GetUtcNow().UtcDateTime;
-        var subjects = Subjects.Select(subject => new Subject(subject)).ToDictionary(subject => subject.Name);
-        context.Subjects.AddRange(subjects.Values);
-
         var assembly = typeof(DatabaseInitializer).Assembly;
-        foreach (var file in assembly.GetManifestResourceNames().Where(name => name.EndsWith(".xlsx", StringComparison.Ordinal)))
+        var loaded = await context.Set<SeededExam>().Select(seeded => seeded.FileName).ToHashSetAsync(cancellationToken);
+        var files = assembly.GetManifestResourceNames()
+            .Where(name => name.EndsWith(".xlsx", StringComparison.Ordinal) && !loaded.Contains(name))
+            .Order(StringComparer.Ordinal)
+            .ToList();
+        if (files.Count == 0)
         {
-            using var workbook = assembly.GetManifestResourceStream(file)!;
-            var content = reader.Read(workbook);
-            if (content.Errors.Count > 0 || !ExamFileName.TryParse(file, out var subject, out var year))
-            {
-                throw new InvalidOperationException($"Could not load {file}: {string.Join(" ", content.Errors)}");
-            }
-
-            context.Exams.Add(ExamFactory.Create(subjects[subject], year, content.Questions, now));
-            logger.LogInformation("Loading {File}.", file);
+            return;
         }
+
+        logger.LogInformation("Loading {Count} exams. This happens once.", files.Count);
+        var subjects = await AddMissingSubjectsAsync(cancellationToken);
+        var existing = (await context.Exams.Select(exam => new { exam.SubjectId, exam.Slug }).ToListAsync(cancellationToken))
+            .Select(exam => (exam.SubjectId, exam.Slug))
+            .ToHashSet();
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+        foreach (var batch in files.Chunk(40))
+        {
+            // Reading the files takes longer than saving them, so that part runs in parallel.
+            var exams = batch.AsParallel().AsOrdered().Select(file => Read(assembly, file, subjects, now)).ToList();
+            context.AttachRange(subjects.Values);
+            context.Exams.AddRange(exams.Where(exam => !existing.Contains((exam.SubjectId, exam.Slug))));
+            context.AddRange(batch.Select(file => new SeededExam { FileName = file }));
+            await context.SaveChangesAsync(cancellationToken);
+            context.ChangeTracker.Clear();
+        }
+    }
+
+    private async Task<Dictionary<string, Subject>> AddMissingSubjectsAsync(CancellationToken cancellationToken)
+    {
+        var subjects = await context.Subjects.ToDictionaryAsync(subject => subject.Slug, cancellationToken);
+        foreach (var subject in Subjects.Select(name => new Subject(name)).Where(subject => !subjects.ContainsKey(subject.Slug)))
+        {
+            subjects.Add(subject.Slug, context.Subjects.Add(subject).Entity);
+        }
+
+        await context.SaveChangesAsync(cancellationToken);
+        context.ChangeTracker.Clear();
+        return subjects;
+    }
+
+    private Exam Read(Assembly assembly, string file, Dictionary<string, Subject> subjects, DateTime now)
+    {
+        using var workbook = assembly.GetManifestResourceStream(file)!;
+        var content = reader.Read(workbook);
+        if (content.Errors.Count > 0 || !ExamFileName.TryParse(file, out var subject, out var year, out var edition))
+        {
+            throw new InvalidOperationException($"Could not load {file}: {string.Join(" ", content.Errors)}");
+        }
+
+        return ExamFactory.Create(subjects[SlugGenerator.Create(subject)], year, edition, content.Questions, now);
     }
 
     private static void ThrowIfFailed(IdentityResult result)

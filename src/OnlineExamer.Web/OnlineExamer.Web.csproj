@@ -20,6 +20,8 @@
 
   <ItemGroup>
     <Content Remove="node_modules\**;package*.json" />
+    <!-- The pictures of the past exams. ExamPictures.cs serves them. -->
+    <None Include="exam-images\**" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Compile Remove="node_modules\**" />
     <None Include="package.json;Styles\app.css" />
   </ItemGroup>

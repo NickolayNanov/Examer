@@ -27,7 +27,7 @@ internal static class SearchEngineEndpoints
             foreach (var subject in exams.GroupBy(exam => exam.SubjectSlug))
             {
                 pages.Add(($"/izpiti/{subject.Key}", subject.Max(exam => exam.CreatedAt)));
-                pages.AddRange(subject.Select(exam => ($"/izpiti/{exam.SubjectSlug}/{exam.Year}", (DateTime?)exam.CreatedAt)));
+                pages.AddRange(subject.Select(exam => ($"/izpiti/{exam.SubjectSlug}/{exam.Slug}", (DateTime?)exam.CreatedAt)));
             }
 
             var site = Site(request, configuration);

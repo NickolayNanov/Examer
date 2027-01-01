@@ -27,6 +27,7 @@ internal sealed class ExamAdminService(
         return await context.Exams
             .OrderBy(exam => exam.Subject.Name)
             .ThenByDescending(exam => exam.Year)
+            .ThenBy(exam => exam.Slug)
             .ToSummaries()
             .ToListAsync(cancellationToken);
     }
@@ -62,12 +63,12 @@ internal sealed class ExamAdminService(
         }
 
         var exists = Result.Failure($"Вече има изпит по {subject.Name} за {draft.Year} г.");
-        if (await context.Exams.AnyAsync(exam => exam.SubjectId == subject.Id && exam.Year == draft.Year, cancellationToken))
+        var exam = ExamFactory.Create(subject, draft.Year, "", draft.Questions, now);
+        if (await context.Exams.AnyAsync(other => other.SubjectId == subject.Id && other.Slug == exam.Slug, cancellationToken))
         {
             return exists;
         }
 
-        var exam = ExamFactory.Create(subject, draft.Year, draft.Questions, now);
         context.Exams.Add(exam);
         try
         {
@@ -95,10 +96,10 @@ internal sealed class ExamAdminService(
         await currentUser.RequireAdminAsync();
 
         var now = timeProvider.GetUtcNow().UtcDateTime;
-        if (!ExamFileName.TryParse(fileName, out var subjectName, out var year) || !Exam.IsValidYear(year, now))
+        if (!ExamFileName.TryParse(fileName, out var subjectName, out var year, out var edition) || !Exam.IsValidYear(year, now))
         {
             return ImportResult.Failure(
-                $"Името на файла трябва да е „Предмет_Година.xlsx“, например „География_2019.xlsx“, с година от {Exam.MinYear} до {now.Year}.");
+                $"Името на файла трябва да е „Предмет_Година.xlsx“, например „География_2019.xlsx“ или „География_2019_август.xlsx“, с година от {Exam.MinYear} до {now.Year}.");
         }
 
         await using var context = await contextFactory.CreateAsync(cancellationToken);
@@ -120,16 +121,16 @@ internal sealed class ExamAdminService(
             return ImportResult.Failure("Във файла няма въпроси.");
         }
 
+        var exam = ExamFactory.Create(subject, year, edition, content.Questions, now);
+        var label = Exam.Label(exam.Year, exam.Edition);
         var existingId = await context.Exams
-            .Where(exam => exam.SubjectId == subject.Id && exam.Year == year)
-            .Select(exam => (int?)exam.Id)
+            .Where(other => other.SubjectId == subject.Id && other.Slug == exam.Slug)
+            .Select(other => (int?)other.Id)
             .SingleOrDefaultAsync(cancellationToken);
         if (existingId is not null && !replaceExisting)
         {
-            return new ImportResult(ImportStatus.ExamExists, subject.Name, year, content.Questions.Count);
+            return new ImportResult(ImportStatus.ExamExists, subject.Name, label, content.Questions.Count);
         }
-
-        var exam = ExamFactory.Create(subject, year, content.Questions, now);
 
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
         if (existingId is not null)
@@ -145,10 +146,10 @@ internal sealed class ExamAdminService(
         catch (DbUpdateException exception) when (exception.IsUniqueViolation())
         {
             // Another import created the same exam in the meantime.
-            return new ImportResult(ImportStatus.ExamExists, subject.Name, year, content.Questions.Count);
+            return new ImportResult(ImportStatus.ExamExists, subject.Name, label, content.Questions.Count);
         }
 
         await transaction.CommitAsync(cancellationToken);
-        return new ImportResult(ImportStatus.Imported, subject.Name, year, content.Questions.Count);
+        return new ImportResult(ImportStatus.Imported, subject.Name, label, content.Questions.Count);
     }
 }

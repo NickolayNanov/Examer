@@ -5,6 +5,9 @@ namespace OnlineExamer.Application.Exams;
 /// <summary>The rules for a question, shared by the form and the Excel import.</summary>
 public static class QuestionDraftValidator
 {
+    /// <summary>The pictures that come with the site.</summary>
+    public const string SitePictures = "/exam-images/";
+
     public static IReadOnlyList<string> Validate(QuestionDraft draft)
     {
         var errors = new List<string>();
@@ -61,6 +64,6 @@ public static class QuestionDraftValidator
 
     private static bool IsWebAddress(string value) =>
         value.Trim().Length <= Question.ImageUrlMaxLength
-        && Uri.TryCreate(value.Trim(), UriKind.Absolute, out var uri)
-        && uri.Scheme == Uri.UriSchemeHttps;
+        && (value.Trim().StartsWith(SitePictures, StringComparison.Ordinal) || Uri.TryCreate(value.Trim(), UriKind.Absolute, out var uri)
+        && uri.Scheme == Uri.UriSchemeHttps);
 }

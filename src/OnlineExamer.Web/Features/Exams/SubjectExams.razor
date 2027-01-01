@@ -21,7 +21,7 @@
         <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             @foreach (var exam in exams)
             {
-                <LinkCard Href="@($"izpiti/{exam.SubjectSlug}/{exam.Year}")" Title="@($"Матура {exam.Year} г.")" Text="@Plural.Questions(exam.QuestionCount)" />
+                <LinkCard Href="@($"izpiti/{exam.SubjectSlug}/{exam.Slug}")" Title="@($"Матура {exam.Label}")" Text="@Plural.Questions(exam.QuestionCount)" />
             }
         </div>
     }
@@ -48,7 +48,7 @@
         years = exams switch
         {
             [] => "",
-            [var only] => $"{only.Year}",
+            _ when exams[0].Year == exams[^1].Year => $"{exams[0].Year}",
             _ => $"{exams[^1].Year}-{exams[0].Year}",
         };
         browserTitle = $"Матури по {ExamText.InSentence(subject.Name)} {years} - тестове с отговори".Replace("  ", " ");

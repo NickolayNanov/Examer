@@ -19,7 +19,7 @@ public class SolvingTests(ExamerApp app)
         await Task.WhenAll(students.Select(async (student, index) =>
         {
             var attempt = await StartAsync(student);
-            foreach (var question in attempt.Questions.Where(_ => index < 4))
+            foreach (var question in attempt.Questions.Where(question => index < 4 && question.Options.Count > 0))
             {
                 Assert.True((await SaveAsync(student, attempt.Id, question.Id, question.Options[index].Id)).Succeeded);
             }
@@ -30,7 +30,7 @@ public class SolvingTests(ExamerApp app)
         {
             var attempt = await StartAsync(student);
             Assert.All(attempt.Questions, question => Assert.Equal(
-                index < 4 ? [question.Options[index].Id] : Array.Empty<int>(), question.SelectedOptionIds));
+                index < 4 && question.Options.Count > 0 ? [question.Options[index].Id] : Array.Empty<int>(), question.SelectedOptionIds));
             Assert.True((await SubmitAsync(student, attempt.Id)).Succeeded);
             scores.Add((await ResultAsync(student, attempt.Id))!.Attempt.Score);
         }
@@ -44,8 +44,8 @@ public class SolvingTests(ExamerApp app)
     public async Task A_perfect_attempt_gets_every_point()
     {
         var student = await app.CreateUserAsync();
-        var attempt = await StartAsync(student, "balgarski-ezik", 2019);
-        var correct = await CorrectOptionsAsync("balgarski-ezik", 2019);
+        var attempt = await StartAsync(student, "balgarski-ezik", "2019");
+        var correct = await CorrectOptionsAsync("balgarski-ezik", "2019");
         foreach (var question in attempt.Questions.Where(question => question.Options.Count > 0))
         {
             Assert.True((await SaveAsync(student, attempt.Id, question.Id, [.. correct[question.Id]])).Succeeded);
@@ -116,8 +116,8 @@ public class SolvingTests(ExamerApp app)
         Assert.False((await SaveAsync(student, attempt.Id, 999_999, first.Options[0].Id)).Succeeded);
     }
 
-    private async Task<OpenAttempt> StartAsync(TestUser user, string subject = "geografia", int year = 2018) =>
-        (await app.AsAsync<IAttemptService, OpenAttempt?>(user, service => service.StartOrResumeAsync(subject, year, Cancellation)))!;
+    private async Task<OpenAttempt> StartAsync(TestUser user, string subject = "geografia", string exam = "2018") =>
+        (await app.AsAsync<IAttemptService, OpenAttempt?>(user, service => service.StartOrResumeAsync(subject, exam, Cancellation)))!;
 
     private Task<Result> SaveAsync(TestUser user, int attemptId, int questionId, params int[] options) =>
         app.AsAsync<IAttemptService, Result>(user, service => service.SaveAnswerAsync(attemptId, questionId, options, Cancellation));
@@ -131,12 +131,12 @@ public class SolvingTests(ExamerApp app)
     private Task<AttemptReview?> ReviewAsync(TestUser user, int attemptId) =>
         app.AsAsync<IAttemptService, AttemptReview?>(user, service => service.GetReviewAsync(attemptId, Cancellation));
 
-    private Task<Dictionary<int, List<int>>> CorrectOptionsAsync(string subject, int year) =>
+    private Task<Dictionary<int, List<int>>> CorrectOptionsAsync(string subject, string slug) =>
         app.AsAsync<IExamerDbContextFactory, Dictionary<int, List<int>>>(null, async factory =>
         {
             await using var context = await factory.CreateAsync(Cancellation);
             return await context.Exams
-                .Where(exam => exam.Subject.Slug == subject && exam.Year == year)
+                .Where(exam => exam.Subject.Slug == subject && exam.Slug == slug)
                 .SelectMany(exam => exam.Questions)
                 .Include(question => question.Options)
                 .ToDictionaryAsync(

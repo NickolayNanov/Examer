@@ -33,11 +33,11 @@
             </Header>
             <Row Context="exam">
                 <td data-label="Предмет" class="font-medium">@exam.SubjectName</td>
-                <td data-label="Година">@exam.Year</td>
+                <td data-label="Година">@exam.Label</td>
                 <td data-label="Въпроси">@exam.QuestionCount</td>
                 <td data-label="Предадени опити">@exam.AttemptCount</td>
                 <td class="sm:text-right">
-                    <Button Variant="ButtonVariant.DangerQuiet" OnClick="() => Ask(exam)">Изтрий<span class="sr-only"> @exam.SubjectName @exam.Year</span></Button>
+                    <Button Variant="ButtonVariant.DangerQuiet" OnClick="() => Ask(exam)">Изтрий<span class="sr-only"> @exam.SubjectName @exam.Label</span></Button>
                 </td>
             </Row>
         </DataTable>
@@ -46,7 +46,7 @@
 
 <ConfirmDialog @bind-Open="confirming" Title="Изтриване на изпит" ConfirmText="Изтрий" OnConfirm="DeleteAsync">
     <p>
-        Сигурни ли сте, че искате да изтриете <strong>@selected?.SubjectName - @selected?.Year г.</strong>?
+        Сигурни ли сте, че искате да изтриете <strong>@selected?.SubjectName - @selected?.Label</strong>?
         Ще бъдат изтрити и всички резултати на ученици по този изпит.
     </p>
 </ConfirmDialog>
@@ -72,7 +72,7 @@
     private async Task DeleteAsync()
     {
         var result = await Exams.DeleteAsync(selected!.Id);
-        status.Show(result, $"Изпитът по {selected.SubjectName} - {selected.Year} г. беше изтрит.");
+        status.Show(result, $"Изпитът по {selected.SubjectName} - {selected.Label} беше изтрит.");
         exams = await Exams.ListAsync();
     }
 }

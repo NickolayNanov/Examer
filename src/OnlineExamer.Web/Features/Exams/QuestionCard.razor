@@ -12,7 +12,10 @@
     </div>
     @if (ImageUrl is not null)
     {
-        <img src="@ImageUrl" alt="@($"Изображение към въпрос {Number}")" loading="lazy" class="mt-4 max-h-96 max-w-full rounded-lg border border-slate-200" />
+        @* Some pictures hold the whole question, so a tap opens them in full size. *@
+        <a href="@ImageUrl" target="_blank" rel="noopener" class="mt-4 block w-fit">
+            <img src="@ImageUrl" alt="@(Number is null ? "Изображение към текста" : $"Изображение към въпрос {Number}")" loading="lazy" class="max-w-full rounded-lg border border-slate-200 bg-white" />
+        </a>
     }
     @ChildContent
 </section>

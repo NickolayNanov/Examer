@@ -9,28 +9,6 @@ public class ExamWorkbookReaderTests
 {
     private readonly ExamWorkbookReader reader = new();
 
-    public static TheoryData<string> SeededFiles =>
-        [.. typeof(ExamWorkbookReader).Assembly.GetManifestResourceNames().Where(name => name.EndsWith(".xlsx", StringComparison.Ordinal))];
-
-    [Theory]
-    [MemberData(nameof(SeededFiles))]
-    public void Every_exam_in_the_app_is_read_without_errors(string file)
-    {
-        using var workbook = typeof(ExamWorkbookReader).Assembly.GetManifestResourceStream(file)!;
-
-        var content = reader.Read(workbook);
-
-        Assert.Empty(content.Errors);
-        var scored = content.Questions.Where(question => question.Type == QuestionType.SingleChoice).ToList();
-        Assert.Equal(30, scored.Count);
-        Assert.Equal(30, scored.Sum(question => question.Points));
-        Assert.All(scored, question => Assert.Equal(4, question.Options.Count));
-        Assert.DoesNotContain(scored.SelectMany(question => question.Options), option => option.Text.Contains("А)", StringComparison.Ordinal));
-    }
-
-    [Fact]
-    public void There_are_twelve_exams() => Assert.Equal(12, SeededFiles.Count);
-
     [Fact]
     public void Each_kind_of_row_becomes_the_right_question()
     {

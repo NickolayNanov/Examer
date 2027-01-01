@@ -1,8 +1,8 @@
 <article class="card flex flex-col p-5">
-    <h3 class="font-semibold break-words">@Attempt.SubjectName - @Attempt.Year г.</h3>
+    <h3 class="font-semibold break-words">@Attempt.SubjectName - @Attempt.ExamLabel</h3>
     <p class="mt-1 mb-4 text-sm text-slate-600">@BulgarianTime.Format(Attempt.SubmittedAt)</p>
     <ScoreSummary Attempt="Attempt" />
-    <a href="@Href" class="btn btn-secondary mt-5" aria-label="@($"Преглед на {Attempt.SubjectName} - {Attempt.Year} г.")">Преглед</a>
+    <a href="@Href" class="btn btn-secondary mt-5" aria-label="@($"Преглед на {Attempt.SubjectName} - {Attempt.ExamLabel}")">Преглед</a>
 </article>
 
 @code {

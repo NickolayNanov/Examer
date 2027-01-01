@@ -5,7 +5,7 @@
 
 @if (review is not null)
 {
-    <PageHeader Title="@($"{review.Attempt.SubjectName} - {review.Attempt.Year} г.")" BackHref="SolvedExams" BackText="Решавани изпити"
+    <PageHeader Title="@($"{review.Attempt.SubjectName} - {review.Attempt.ExamLabel}")" BackHref="SolvedExams" BackText="Решавани изпити"
                 Description="@($"Предаден на {BulgarianTime.Format(review.Attempt.SubmittedAt)}")" />
     <AttemptReviewView Review="review" />
 }

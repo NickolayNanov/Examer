@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using OnlineExamer.Domain;
+using OnlineExamer.Infrastructure.Seeding;
 
 namespace OnlineExamer.Infrastructure.Persistence.Configurations;
 
@@ -20,8 +21,20 @@ internal sealed class ExamConfiguration : IEntityTypeConfiguration<Exam>
     public void Configure(EntityTypeBuilder<Exam> builder)
     {
         builder.Ignore(exam => exam.MaxScore);
-        builder.HasIndex(exam => new { exam.SubjectId, exam.Year }).IsUnique();
+        builder.Property(exam => exam.Edition).HasMaxLength(Exam.EditionMaxLength);
+        builder.Property(exam => exam.Slug).HasMaxLength(Exam.EditionMaxLength * 3);
+        builder.HasIndex(exam => new { exam.SubjectId, exam.Slug }).IsUnique();
         builder.HasOne(exam => exam.Subject).WithMany(subject => subject.Exams).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+internal sealed class SeededExamConfiguration : IEntityTypeConfiguration<SeededExam>
+{
+    public void Configure(EntityTypeBuilder<SeededExam> builder)
+    {
+        builder.ToTable("seeded_exams");
+        builder.HasKey(seeded => seeded.FileName);
+        builder.Property(seeded => seeded.FileName).HasMaxLength(200);
     }
 }
 

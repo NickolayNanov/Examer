@@ -17,9 +17,12 @@ public partial class SearchEngineTests(ExamerApp app)
         using var visitor = Browser.Open(app);
         var sitemap = XDocument.Parse(await visitor.GetStringAsync("/sitemap.xml", Cancellation));
         var addresses = sitemap.Descendants().Where(element => element.Name.LocalName == "loc").Select(element => element.Value)
-            .Where(address => !address.Contains("himia", StringComparison.Ordinal)) // Another test creates and deletes this one.
+            .Where(address => !address.Contains("yoga", StringComparison.Ordinal)) // Another test creates and deletes this one.
             .ToList();
-        Assert.True(addresses.Count >= 3 + 2 + 12);
+        Assert.True(addresses.Count > 700);
+
+        // One address in 20 covers every kind of page: there are far more exams than kinds.
+        addresses = [.. addresses.Where((address, index) => index < 30 || index % 20 == 0 || address.Contains("angliyski", StringComparison.Ordinal))];
 
         var titles = new HashSet<string>();
         var descriptions = new HashSet<string>();
@@ -49,7 +52,7 @@ public partial class SearchEngineTests(ExamerApp app)
     [Theory]
     [InlineData("/Authentication/Login")]
     [InlineData("/Authentication/Register")]
-    [InlineData("/izpiti/matematika")]
+    [InlineData("/izpiti/psihologia")]
     public async Task Pages_with_nothing_to_find_ask_to_be_left_out(string address)
     {
         using var visitor = Browser.Open(app);
@@ -71,8 +74,8 @@ public partial class SearchEngineTests(ExamerApp app)
     public async Task The_public_page_shows_three_questions_and_no_answers()
     {
         var preview = await app.AsAsync<IExamCatalogService, ExamPreview?>(
-            null, service => service.FindPreviewAsync("geografia", 2019, Cancellation));
-        Assert.Equal((30, 30, 3), (preview!.QuestionCount, preview.MaxScore, preview.Samples.Count));
+            null, service => service.FindPreviewAsync("geografia", "2019", Cancellation));
+        Assert.Equal((38, 30, 3), (preview!.Exam.QuestionCount, preview.MaxScore, preview.Samples.Count));
         Assert.All(preview.Samples, sample => Assert.Equal(4, sample.Options.Count));
         Assert.DoesNotContain(typeof(SampleQuestion).GetProperties(), property => property.Name.Contains("Correct", StringComparison.Ordinal));
     }

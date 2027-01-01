@@ -13,7 +13,7 @@ public interface IExamCatalogService
     Task<IReadOnlyList<ExamSummary>> ListAsync(CancellationToken cancellationToken = default);
 
     /// <summary>The public description of an exam. Null when there is no such exam.</summary>
-    Task<ExamPreview?> FindPreviewAsync(string subjectSlug, int year, CancellationToken cancellationToken = default);
+    Task<ExamPreview?> FindPreviewAsync(string subjectSlug, string examSlug, CancellationToken cancellationToken = default);
 }
 
 internal sealed class ExamCatalogService(IExamerDbContextFactory contextFactory) : IExamCatalogService
@@ -27,6 +27,7 @@ internal sealed class ExamCatalogService(IExamerDbContextFactory contextFactory)
         return await context.Exams
             .Where(exam => exam.Subject.Slug == subjectSlug && exam.Questions.Any())
             .OrderByDescending(exam => exam.Year)
+            .ThenBy(exam => exam.Slug)
             .ToSummaries()
             .ToListAsync(cancellationToken);
     }
@@ -38,14 +39,15 @@ internal sealed class ExamCatalogService(IExamerDbContextFactory contextFactory)
             .Where(exam => exam.Questions.Any())
             .OrderBy(exam => exam.Subject.Slug)
             .ThenByDescending(exam => exam.Year)
+            .ThenBy(exam => exam.Slug)
             .ToSummaries()
             .ToListAsync(cancellationToken);
     }
 
-    public async Task<ExamPreview?> FindPreviewAsync(string subjectSlug, int year, CancellationToken cancellationToken = default)
+    public async Task<ExamPreview?> FindPreviewAsync(string subjectSlug, string examSlug, CancellationToken cancellationToken = default)
     {
         var exams = await ListBySubjectAsync(subjectSlug, cancellationToken);
-        if (exams.FirstOrDefault(exam => exam.Year == year) is not { } exam)
+        if (exams.FirstOrDefault(exam => exam.Slug == examSlug.ToLowerInvariant()) is not { } exam)
         {
             return null;
         }
@@ -65,9 +67,7 @@ internal sealed class ExamCatalogService(IExamerDbContextFactory contextFactory)
                 question.ImageUrl,
                 question.Options.OrderBy(option => option.Position).Select(option => option.Text).ToList()))
             .ToListAsync(cancellationToken);
-        return new ExamPreview(
-            exam.SubjectName, exam.SubjectSlug, exam.Year, exam.QuestionCount, maxScore, samples,
-            [.. exams.Where(other => other.Year != year).Select(other => other.Year)]);
+        return new ExamPreview(exam, maxScore, samples, [.. exams.Where(other => other.Id != exam.Id)]);
     }
 }
 
@@ -79,6 +79,8 @@ internal static class ExamQueries
             exam.Subject.Name,
             exam.Subject.Slug,
             exam.Year,
+            exam.Edition,
+            exam.Slug,
             exam.Questions.Count(question => question.Type != QuestionType.ReadingText),
             exam.Attempts.Count(attempt => attempt.SubmittedAt != null),
             exam.CreatedAt));

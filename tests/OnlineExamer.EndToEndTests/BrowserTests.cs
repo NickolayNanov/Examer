@@ -67,8 +67,8 @@ public sealed class BrowserTests(ExamerApp app) : IAsyncLifetime
         await page.GotoAsync(Address + "Admin/UploadExam");
         var input = page.Locator("input[type=file]");
         await Expect(input).ToBeEnabledAsync();
-        await input.SetInputFilesAsync(new FilePayload { Name = "География_2020.xlsx", MimeType = "", Buffer = SeedFile("География_2019.xlsx") });
-        await Expect(page.GetByText("Изпитът по География за 2020 г. беше качен.")).ToBeVisibleAsync();
+        await input.SetInputFilesAsync(new FilePayload { Name = "География_2000.xlsx", MimeType = "", Buffer = SeedFile("География_2019.xlsx") });
+        await Expect(page.GetByText("Изпитът по География за 2000 г. беше качен.")).ToBeVisibleAsync();
 
         await page.GotoAsync(Address + "Admin/Create");
         await AddOpenQuestionAsync(page);
@@ -84,9 +84,9 @@ public sealed class BrowserTests(ExamerApp app) : IAsyncLifetime
         await page.GetByText("Запиши").ClickAsync();
         await Expect(page.GetByText("Въпроси (3)")).ToBeVisibleAsync();
         await page.GetByLabel("Предмет").SelectOptionAsync("Математика");
-        await page.GetByLabel("Година").FillAsync("2021");
+        await page.GetByLabel("Година").FillAsync("2001");
         await page.GetByText("Създай изпита").ClickAsync();
-        await Expect(page.GetByText("Изпитът по Математика за 2021 г. беше създаден.")).ToBeVisibleAsync();
+        await Expect(page.GetByText("Изпитът по Математика за 2001 г. беше създаден.")).ToBeVisibleAsync();
     }
 
     [Fact]

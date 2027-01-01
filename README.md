@@ -12,7 +12,7 @@ cp .env.example .env     # then set a password in .env
 docker compose up --build
 ```
 
-Open <http://localhost:8080>. The first start creates the database, seven subjects, the 12 exams in
+Open <http://localhost:8080>. The first start creates the database, the subjects, the past exams in
 `src/OnlineExamer.Infrastructure/Seeding/Exams` and the first admin (see `DatabaseInitializer.cs`).
 
 `docker compose down` stops it and keeps the data. `docker compose down -v` also deletes the data.
@@ -78,7 +78,8 @@ After publishing the site, set `Site:Url`, then add the sitemap in
 
 ## Excel format
 
-The file is named `Subject_Year.xlsx`, such as `География_2019.xlsx`. Row 1 holds headings.
+The file is named `Subject_Year.xlsx`, such as `География_2019.xlsx`. If a subject has several exams in a year, the others
+also have an edition: `География_2019_август.xlsx`. Row 1 holds headings.
 
 | Column | Value |
 | --- | --- |
@@ -88,9 +89,21 @@ The file is named `Subject_Year.xlsx`, such as `География_2019.xlsx`. R
 | G | Points |
 | H | `1` for one correct answer, `0` for several |
 | I | Not used |
-| J | Image address (`https://`), optional |
+| J | Image address (`https://`, or `/exam-images/` for the pictures in the repository), optional |
 
 A row with no answers is an open question, or a reading text if it starts with `ТЕКСТ`. Neither gives points.
+
+## Past exams
+
+`src/OnlineExamer.Infrastructure/Seeding/Exams` has the matura exams from 2009 to 2026 as Excel files, and
+`src/OnlineExamer.Web/exam-images` has their pictures. At startup the app loads the files that the database has not had yet, so
+the first start takes about half a minute longer. An exam that an admin deletes does not come back. To add an exam for
+everyone, put its file in that folder.
+
+The questions and the answers come from the papers on the
+[ministry's page](https://www.mon.bg/obshto-obrazovanie/darzhavni-zrelostni-izpiti-dzi/izpitni-materiali-za-dzi-po-predmeti/).
+A question is a picture when its text can't show it, such as a formula. Listening tasks are left out, because there is no
+recording. Points are whole numbers, so a question that gives 1.5 points in the paper gives 1 here.
 
 ## Settings
 

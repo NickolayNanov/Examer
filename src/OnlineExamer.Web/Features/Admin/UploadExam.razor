@@ -28,10 +28,10 @@
                         <p class="flex items-center gap-2 text-sm text-slate-600"><Spinner />Обработва се...</p>
                         break;
                     case ImportStatus.Imported:
-                        <Alert Kind="AlertKind.Success">Изпитът по @upload.Result.SubjectName за @upload.Result.Year г. беше качен.</Alert>
+                        <Alert Kind="AlertKind.Success">Изпитът по @upload.Result.SubjectName за @upload.Result.Label беше качен.</Alert>
                         break;
                     case ImportStatus.ExamExists:
-                        <Alert>Вече има изпит по @upload.Result.SubjectName за @upload.Result.Year г.</Alert>
+                        <Alert>Вече има изпит по @upload.Result.SubjectName за @upload.Result.Label</Alert>
                         <Button Variant="ButtonVariant.DangerQuiet" Disabled="busy" OnClick="() => AskToReplace(upload)">Замени го</Button>
                         break;
                     default:
@@ -51,7 +51,7 @@
 
     <aside class="card h-fit p-6 text-sm text-slate-600">
         <h2 class="mb-3 font-semibold text-slate-900">Формат на файла</h2>
-        <p>Името е „Предмет_Година.xlsx“, например <strong>География_2019.xlsx</strong>. Първият ред съдържа заглавия.</p>
+        <p>Името е „Предмет_Година.xlsx“, например <strong>География_2019.xlsx</strong>. Ако изпитът не е основният от май, добавете кой е: <strong>География_2019_август.xlsx</strong>. Първият ред съдържа заглавия.</p>
         <ol class="mt-3 list-[upper-latin] space-y-1 pl-5">
             <li>Въпрос</li>
             <li>Отговор А</li>
@@ -70,7 +70,7 @@
 
 <ConfirmDialog @bind-Open="confirming" Title="Замяна на изпит" ConfirmText="Замени" OnConfirm="ReplaceAsync">
     <p>
-        Изпитът по <strong>@selected?.Result?.SubjectName за @selected?.Result?.Year г.</strong> ще бъде заменен с новия файл.
+        Изпитът по <strong>@selected?.Result?.SubjectName за @selected?.Result?.Label</strong> ще бъде заменен с новия файл.
         Всички резултати на ученици по стария изпит ще бъдат изтрити.
     </p>
 </ConfirmDialog>

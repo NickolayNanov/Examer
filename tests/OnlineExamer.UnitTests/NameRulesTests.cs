@@ -15,22 +15,23 @@ public class NameRulesTests
     public void Slugs_are_latin(string name, string expected) => Assert.Equal(expected, SlugGenerator.Create(name));
 
     [Theory]
-    [InlineData("География_2019.xlsx", "География", 2019)]
-    [InlineData("Български език_2014.XLSX", "Български език", 2014)]
-    [InlineData("Английски_език_2020.xlsx", "Английски_език", 2020)]
-    public void Exam_files_are_named_after_subject_and_year(string fileName, string subject, int year)
+    [InlineData("География_2019.xlsx", "География", 2019, "")]
+    [InlineData("География_2019_август, по желание.xlsx", "География", 2019, "август, по желание")]
+    [InlineData("Български език_2014.XLSX", "Български език", 2014, "")]
+    public void Exam_files_are_named_after_subject_and_year(string fileName, string subject, int year, string edition)
     {
-        Assert.True(ExamFileName.TryParse(fileName, out var actualSubject, out var actualYear));
-        Assert.Equal((subject, year), (actualSubject, actualYear));
+        Assert.True(ExamFileName.TryParse(fileName, out var actualSubject, out var actualYear, out var actualEdition));
+        Assert.Equal((subject, year, edition), (actualSubject, actualYear, actualEdition));
     }
 
     [Theory]
     [InlineData("География.xlsx")]
     [InlineData("_2019.xlsx")]
+    [InlineData("География_2019_.xlsx")]
     [InlineData("География_2019.xls")]
     [InlineData("География_две.xlsx")]
     [InlineData("")]
-    public void Other_file_names_are_refused(string fileName) => Assert.False(ExamFileName.TryParse(fileName, out _, out _));
+    public void Other_file_names_are_refused(string fileName) => Assert.False(ExamFileName.TryParse(fileName, out _, out _, out _));
 
     [Theory]
     [InlineData("/izpiti/matematika", "/izpiti/matematika")]

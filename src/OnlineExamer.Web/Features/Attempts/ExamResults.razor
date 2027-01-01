@@ -6,13 +6,13 @@
 @if (result is not null)
 {
     var attempt = result.Attempt;
-    <PageHeader Title="Вашият резултат" Description="@($"{attempt.SubjectName} - {attempt.Year} г.")" />
+    <PageHeader Title="Вашият резултат" Description="@($"{attempt.SubjectName} - {attempt.ExamLabel}")" />
 
     <section class="card flex flex-col items-center gap-6 p-8 text-center">
         <ScoreSummary Attempt="attempt" Large />
         <div class="flex flex-wrap justify-center gap-3">
             <a href="@($"SolvedExams/{attempt.Id}")" class="btn btn-primary">Прегледай отговорите</a>
-            <a href="@($"izpiti/{attempt.SubjectSlug}/{attempt.Year}/reshi")" class="btn btn-secondary">Реши отново</a>
+            <a href="@($"izpiti/{attempt.SubjectSlug}/{attempt.ExamSlug}/reshi")" class="btn btn-secondary">Реши отново</a>
         </div>
     </section>
 
