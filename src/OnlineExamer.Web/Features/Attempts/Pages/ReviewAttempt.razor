@@ -1,0 +1,18 @@
+@using System.Globalization
+@page "/SolvedExams/{AttemptId:int}"
+@attribute [Authorize]
+
+@if (review is not null)
+{
+    <PageHeader Title="@($"{review.Attempt.SubjectName} - {review.Attempt.ExamLabel}")" BackHref="SolvedExams" BackText="Решавани изпити"
+                Description="@($"Предаден на {BulgarianTime.Format(review.Attempt.SubmittedAt)}")" />
+    @* One form for the page. The point buttons of every question belong to it. *@
+    <form id="@AssessForm" method="post" @formname="@AssessForm" @onsubmit="AssessAsync" data-enhance>
+        <AntiforgeryToken />
+    </form>
+    @if (error is not null)
+    {
+        <div class="mb-6"><Alert Kind="AlertKind.Error">@error</Alert></div>
+    }
+    <AttemptReviewView Review="review" AssessForm="@AssessForm" />
+}

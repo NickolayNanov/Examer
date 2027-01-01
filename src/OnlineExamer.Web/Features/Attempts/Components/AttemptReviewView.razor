@@ -1,0 +1,53 @@
+<section class="card mb-6 flex flex-wrap items-center justify-between gap-6 p-6">
+    <ScoreSummary Attempt="Review.Attempt" />
+    <dl class="flex flex-wrap gap-6 text-sm">
+        @foreach (var (outcome, label) in Shown.Where(shown => shown.Key is not (QuestionOutcome.Partial or QuestionOutcome.Waiting) || Review.Questions.Any(question => question.Outcome == shown.Key)))
+        {
+            <div>
+                <dt class="text-slate-600">@label</dt>
+                <dd class="text-xl font-semibold">@Review.Questions.Count(question => question.Outcome == outcome)</dd>
+            </div>
+        }
+    </dl>
+</section>
+
+@if (Review.Questions.All(question => question.Outcome is QuestionOutcome.Correct or QuestionOutcome.NotScored) && Review.Attempt.Score > 0)
+{
+    <div class="mb-6"><Alert Kind="AlertKind.Success">Нямате нито една грешка. Поздравления!</Alert></div>
+}
+
+<div class="space-y-5">
+    @foreach (var question in Review.Questions)
+    {
+        <QuestionCard @key="question.Id" Id="@($"question-{question.Id}")" Number="question.Number" Text="@question.Text" ImageUrl="@question.ImageUrl">
+            <Badge>
+                @if (BadgeText(question.Outcome) is { } text)
+                {
+                    <span class="shrink-0 rounded-full px-3 py-1 text-xs font-semibold @BadgeColor(question.Outcome)">@text</span>
+                }
+            </Badge>
+            <ChildContent>
+                @if (question.Options.Count > 0)
+                {
+                    <ul class="mt-4 space-y-2">
+                        @for (var i = 0; i < question.Options.Count; i++)
+                        {
+                            var option = question.Options[i];
+                            <li class="flex min-h-12 flex-wrap items-center gap-3 rounded-lg border px-4 py-3 @OptionColor(option)">
+                                <AnswerText Index="i" Text="@option.Text" />
+                                @if (OptionNote(option) is { } note)
+                                {
+                                    <span class="text-xs font-semibold">@note</span>
+                                }
+                            </li>
+                        }
+                    </ul>
+                }
+                @if (question.Written is { } written)
+                {
+                    <WrittenReview Question="question" Written="written" AssessForm="@AssessForm" />
+                }
+            </ChildContent>
+        </QuestionCard>
+    }
+</div>

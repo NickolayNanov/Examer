@@ -2,7 +2,7 @@ using System.Net;
 using System.Text.Json;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
-using OnlineExamer.Application.Contact;
+using OnlineExamer.Application.Contact.Models;
 using OnlineExamer.Infrastructure.Email;
 using OnlineExamer.Tests;
 using SendGrid;
@@ -64,16 +64,5 @@ public class SiteTests(ExamerApp app)
         Assert.Equal("ani@example.com", mail.GetProperty("reply_to").GetProperty("email").GetString());
         var html = mail.GetProperty("content").EnumerateArray().Single(part => part.GetProperty("type").GetString() == "text/html");
         Assert.Contains("&lt;b&gt;", html.GetProperty("value").GetString());
-    }
-
-    private sealed class SendGridStandIn(HttpStatusCode status) : HttpMessageHandler
-    {
-        public string Body { get; private set; } = "";
-
-        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
-        {
-            Body = await request.Content!.ReadAsStringAsync(cancellationToken);
-            return new HttpResponseMessage(status) { Content = new StringContent("") };
-        }
     }
 }

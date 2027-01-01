@@ -1,4 +1,5 @@
 using OnlineExamer.Application.Exams;
+using OnlineExamer.Application.Exams.Models;
 using OnlineExamer.Domain;
 using OnlineExamer.Infrastructure.Excel;
 using OnlineExamer.Infrastructure.Seeding;

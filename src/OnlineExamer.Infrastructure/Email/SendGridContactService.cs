@@ -3,18 +3,11 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OnlineExamer.Application.Common;
 using OnlineExamer.Application.Contact;
+using OnlineExamer.Application.Contact.Models;
 using SendGrid;
 using SendGrid.Helpers.Mail;
 
 namespace OnlineExamer.Infrastructure.Email;
-
-public sealed class SendGridOptions
-{
-    public string ApiKey { get; set; } = "";
-
-    /// <summary>Gets the contact messages. They are also sent from it, so it must be a verified sender in SendGrid.</summary>
-    public string ContactAddress { get; set; } = "";
-}
 
 internal sealed class SendGridContactService(
     ISendGridClient client, IOptions<SendGridOptions> options, ILogger<SendGridContactService> logger) : IContactService

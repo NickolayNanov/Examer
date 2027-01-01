@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
 using OnlineExamer.Application.Common;
 using OnlineExamer.Application.Users;
+using OnlineExamer.Application.Users.Models;
 using OnlineExamer.Infrastructure.Persistence;
 
 namespace OnlineExamer.Infrastructure.Identity;

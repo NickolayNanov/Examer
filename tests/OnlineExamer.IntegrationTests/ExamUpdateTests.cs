@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using OnlineExamer.Application.Attempts;
+using OnlineExamer.Application.Attempts.Models;
 using OnlineExamer.Infrastructure.Persistence;
 using OnlineExamer.Infrastructure.Seeding;
 using OnlineExamer.Tests;

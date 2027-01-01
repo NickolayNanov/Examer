@@ -1,0 +1,25 @@
+@page "/Admin"
+
+<PageHeader Title="Админ панел" />
+
+@if (dashboard is not null)
+{
+    <dl class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        @foreach (var (label, count) in new[] { ("Потребители", dashboard.Users), ("Изпити", dashboard.Exams), ("Предмети", dashboard.Subjects), ("Предадени опити", dashboard.SubmittedAttempts) })
+        {
+            <div class="card p-5">
+                <dt class="text-sm text-slate-600">@label</dt>
+                <dd class="mt-1 text-3xl font-bold">@count</dd>
+            </div>
+        }
+    </dl>
+}
+
+<h2 class="mt-10 mb-4 text-lg font-semibold">Управление</h2>
+<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <LinkCard Href="Admin/Create" Title="Нов изпит" Text="Въведете въпросите във форма" />
+    <LinkCard Href="Admin/UploadExam" Title="Качи изпит" Text="Заредете въпросите от Excel файл" />
+    <LinkCard Href="Admin/CreateSubject" Title="Нов предмет" Text="Добавете учебен предмет" />
+    <LinkCard Href="Admin/AllExams" Title="Изпити" Text="Преглед и изтриване" />
+    <LinkCard Href="Admin/Users" Title="Потребители" Text="Права, резултати и изтриване" />
+</div>

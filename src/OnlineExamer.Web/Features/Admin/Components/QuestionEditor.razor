@@ -1,0 +1,84 @@
+<form @onsubmit="SaveAsync" class="space-y-5">
+    @if (errors.Count > 0)
+    {
+        <Alert Kind="AlertKind.Error">
+            @foreach (var error in errors)
+            {
+                <p>@error</p>
+            }
+        </Alert>
+    }
+
+    <div class="grid gap-5 sm:grid-cols-[minmax(0,1fr)_8rem]">
+        <div>
+            <label for="question-type" class="label">Вид въпрос</label>
+            <select id="question-type" class="input" value="@Model.Type" @onchange="args => Model.SetType(Enum.Parse<QuestionType>((string)args.Value!))">
+                <option value="@QuestionType.SingleChoice">Един верен отговор</option>
+                <option value="@QuestionType.MultipleChoice">Няколко верни отговора</option>
+                <option value="@QuestionType.Open">Свободен отговор</option>
+                <option value="@QuestionType.ReadingText">Текст за четене (без точки)</option>
+            </select>
+        </div>
+        @if (Model.Type != QuestionType.ReadingText)
+        {
+            <div>
+                <label for="question-points" class="label">Точки</label>
+                <input id="question-points" type="number" min="@(Model.HasOptions ? 1 : 0)" max="@(Model.HasOptions ? Question.MaxPoints : Question.MaxOpenPoints)" class="input" @bind="Model.Points" />
+            </div>
+        }
+    </div>
+
+    <div>
+        <label for="question-text" class="label">Текст</label>
+        <textarea id="question-text" rows="3" class="input" @bind="Model.Text"></textarea>
+    </div>
+
+    @if (Model.HasOptions)
+    {
+        <fieldset class="space-y-2">
+            <legend class="label">Отговори. Отбележете @(Model.Type == QuestionType.SingleChoice ? "верния" : "всички верни").</legend>
+            @for (var i = 0; i < Model.Options.Count; i++)
+            {
+                var option = Model.Options[i];
+                var letter = AnswerLetters.For(i);
+                <div @key="option" class="flex items-center gap-3">
+                    <input type="@(Model.Type == QuestionType.SingleChoice ? "radio" : "checkbox")" name="correct" aria-label="@($"Отговор {letter} е верен")"
+                           class="size-5 shrink-0 accent-brand-600" checked="@option.IsCorrect"
+                           @onchange="args => Model.SetCorrect(option, args.Value is not false)" />
+                    <input type="text" class="input" aria-label="@($"Отговор {letter}")" placeholder="@($"Отговор {letter}")" @bind="option.Text" />
+                </div>
+            }
+        </fieldset>
+    }
+
+    @if (Model.Type == QuestionType.Open)
+    {
+        <p class="text-sm text-slate-600">За есе оставете 0 точки и без верен отговор. Учениците го пишат на лист.</p>
+        <div>
+            <label for="question-key" class="label">Приемани отговори (по желание)</label>
+            <textarea id="question-key" rows="3" class="input" aria-describedby="question-key-help" @bind="Model.AnswerKey"></textarea>
+            <p id="question-key-help" class="mt-1 text-sm text-slate-600">
+                По един ред за всяка подточка, например „А) Дунав | река Дунав“. Чертата | дели равностойни отговори, а „ ; “ няколко отговора
+                в произволен ред. Без приемани отговори ученикът сам сравнява с официалния отговор.
+            </p>
+        </div>
+        <div>
+            <label for="question-solution" class="label">Официален отговор</label>
+            <textarea id="question-solution" rows="3" class="input" @bind="Model.Solution"></textarea>
+        </div>
+        <div>
+            <label for="question-solution-image" class="label">Адрес на снимка на отговора (по желание)</label>
+            <input id="question-solution-image" type="url" class="input" placeholder="https://" @bind="Model.SolutionImageUrl" />
+        </div>
+    }
+
+    <div>
+        <label for="question-image" class="label">Адрес на снимка (по желание)</label>
+        <input id="question-image" type="url" class="input" placeholder="https://" @bind="Model.ImageUrl" />
+    </div>
+
+    <div class="flex flex-wrap justify-end gap-2">
+        <Button Variant="ButtonVariant.Secondary" OnClick="OnCancel">Отказ</Button>
+        <Button Type="submit">Запиши</Button>
+    </div>
+</form>

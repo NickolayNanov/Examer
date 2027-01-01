@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using OnlineExamer.Application.Exams;
+using OnlineExamer.Application.Exams.Models;
 using OnlineExamer.Tests;
 
 namespace OnlineExamer.IntegrationTests;

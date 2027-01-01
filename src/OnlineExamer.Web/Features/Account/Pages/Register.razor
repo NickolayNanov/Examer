@@ -1,0 +1,18 @@
+@page "/Authentication/Register"
+@attribute [EnableRateLimiting(Policies.FormPosts)]
+
+<AccountCard Title="Регистрация" Errors="errors">
+    <ChildContent>
+        <EditForm Model="Input" FormName="register" OnValidSubmit="RegisterAsync" class="space-y-5">
+            <DataAnnotationsValidator />
+            <TextField Label="Е-поща" Type="email" @bind-Value="Input.Email" Autocomplete="email" />
+            <TextField Label="Потребителско име" @bind-Value="Input.Username" Autocomplete="username" />
+            <TextField Label="Парола" Type="password" @bind-Value="Input.Password" Autocomplete="new-password" />
+            <TextField Label="Потвърдете паролата" Type="password" @bind-Value="Input.ConfirmPassword" Autocomplete="new-password" />
+            <Button Type="submit" Class="w-full">Създай профил</Button>
+        </EditForm>
+    </ChildContent>
+    <Footer>
+        Вече имате профил? <a class="font-medium text-brand-700 underline" href="Authentication/Login">Влезте</a>
+    </Footer>
+</AccountCard>

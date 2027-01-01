@@ -1,20 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using OnlineExamer.Application.Common;
+using OnlineExamer.Application.Subjects.Models;
 using OnlineExamer.Domain;
 
 namespace OnlineExamer.Application.Subjects;
-
-public sealed record SubjectSummary(int Id, string Name, string Slug, int ExamCount);
-
-public interface ISubjectService
-{
-    /// <summary>All subjects by name. The count leaves out exams that have no questions.</summary>
-    Task<IReadOnlyList<SubjectSummary>> ListAsync(CancellationToken cancellationToken = default);
-
-    Task<SubjectSummary?> FindAsync(string slug, CancellationToken cancellationToken = default);
-
-    Task<Result> CreateAsync(string name, CancellationToken cancellationToken = default);
-}
 
 internal sealed class SubjectService(IExamerDbContextFactory contextFactory, ICurrentUser currentUser) : ISubjectService
 {

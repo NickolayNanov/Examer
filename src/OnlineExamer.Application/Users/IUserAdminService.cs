@@ -1,8 +1,8 @@
 using OnlineExamer.Application.Common;
 
-namespace OnlineExamer.Application.Users;
+using OnlineExamer.Application.Users.Models;
 
-public sealed record UserSummary(string Id, string UserName, string Email, bool IsAdmin);
+namespace OnlineExamer.Application.Users;
 
 /// <summary>For admins only.</summary>
 public interface IUserAdminService

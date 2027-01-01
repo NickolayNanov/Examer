@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using OnlineExamer.Application.Attempts;
+using OnlineExamer.Application.Attempts.Models;
 using OnlineExamer.Application.Common;
-using OnlineExamer.Domain;
 using OnlineExamer.Tests;
 
 namespace OnlineExamer.IntegrationTests;

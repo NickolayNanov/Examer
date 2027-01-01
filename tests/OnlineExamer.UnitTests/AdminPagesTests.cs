@@ -1,7 +1,7 @@
 using System.Reflection;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Components;
-using OnlineExamer.Web.Infrastructure;
+using OnlineExamer.Web.Infrastructure.Security;
 
 namespace OnlineExamer.UnitTests;
 

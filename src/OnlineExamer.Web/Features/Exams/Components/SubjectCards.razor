@@ -1,0 +1,13 @@
+@if (subjects.Count == 0)
+{
+    <EmptyState Title="Все още няма изпити" />
+}
+else
+{
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        @foreach (var subject in subjects)
+        {
+            <LinkCard Href="@($"izpiti/{subject.Slug}")" Title="@subject.Name" Text="@Plural.Exams(subject.ExamCount)" />
+        }
+    </div>
+}

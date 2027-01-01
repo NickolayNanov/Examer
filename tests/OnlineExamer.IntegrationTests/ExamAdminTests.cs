@@ -1,7 +1,10 @@
 using OnlineExamer.Application.Attempts;
+using OnlineExamer.Application.Attempts.Models;
 using OnlineExamer.Application.Common;
 using OnlineExamer.Application.Exams;
+using OnlineExamer.Application.Exams.Models;
 using OnlineExamer.Application.Subjects;
+using OnlineExamer.Application.Subjects.Models;
 using OnlineExamer.Domain;
 using OnlineExamer.Infrastructure.Seeding;
 using OnlineExamer.Tests;
@@ -20,7 +23,7 @@ public class ExamAdminTests(ExamerApp app)
         Assert.Equal((ImportStatus.ExamExists, "2019 г., август"), (again.Status, again.Label));
 
         var exams = await ListAsync(admin);
-        Assert.InRange(exams.Count, SeedFiles.Count, SeedFiles.Count + 2); // Another test can add one for a while.
+        Assert.InRange(exams.Count, SeedFiles.Count - 1, SeedFiles.Count + 2); // Other tests add some for a while and delete one.
         Assert.All(exams, exam => Assert.NotEqual(0, exam.QuestionCount));
     }
 

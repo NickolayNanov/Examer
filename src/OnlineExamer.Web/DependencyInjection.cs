@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using OnlineExamer.Application.Common;
 using OnlineExamer.Infrastructure.Persistence;
-using OnlineExamer.Web.Infrastructure;
+using OnlineExamer.Web.Infrastructure.Security;
 
 namespace OnlineExamer.Web;
 

@@ -1,15 +1,9 @@
 using Microsoft.EntityFrameworkCore;
+using OnlineExamer.Application.Admin.Models;
 using OnlineExamer.Application.Common;
 using OnlineExamer.Application.Users;
 
 namespace OnlineExamer.Application.Admin;
-
-public sealed record Dashboard(int Users, int Exams, int Subjects, int SubmittedAttempts);
-
-public interface IDashboardService
-{
-    Task<Dashboard> GetAsync(CancellationToken cancellationToken = default);
-}
 
 internal sealed class DashboardService(
     IExamerDbContextFactory contextFactory, IUserAdminService users, ICurrentUser currentUser) : IDashboardService

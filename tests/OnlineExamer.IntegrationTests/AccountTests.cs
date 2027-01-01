@@ -1,6 +1,6 @@
 using System.Net;
-using Microsoft.AspNetCore.Hosting;
 using OnlineExamer.Application.Users;
+using OnlineExamer.Application.Users.Models;
 using OnlineExamer.Tests;
 
 namespace OnlineExamer.IntegrationTests;

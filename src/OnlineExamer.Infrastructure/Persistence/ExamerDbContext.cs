@@ -25,9 +25,3 @@ public class ExamerDbContext(DbContextOptions<ExamerDbContext> options)
         builder.ApplyConfigurationsFromAssembly(typeof(ExamerDbContext).Assembly);
     }
 }
-
-internal sealed class ExamerDbContextFactory(IDbContextFactory<ExamerDbContext> factory) : IExamerDbContextFactory
-{
-    public async Task<IExamerDbContext> CreateAsync(CancellationToken cancellationToken = default) =>
-        await factory.CreateDbContextAsync(cancellationToken);
-}

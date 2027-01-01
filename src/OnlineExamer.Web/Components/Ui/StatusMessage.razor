@@ -3,21 +3,3 @@
 {
     <Alert Kind="kind">@text</Alert>
 }
-
-@code {
-    private AlertKind kind;
-    private string? text;
-
-    public void Show(Result result, string success)
-    {
-        kind = result.Succeeded ? AlertKind.Success : AlertKind.Error;
-        text = result.Error ?? success;
-        StateHasChanged();
-    }
-
-    public void Clear()
-    {
-        text = null;
-        StateHasChanged();
-    }
-}

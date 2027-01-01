@@ -62,8 +62,11 @@ dotnet ef migrations add <Name> --project src/OnlineExamer.Infrastructure --star
 | `src/OnlineExamer.Application` | What the site can do. Each service checks who is calling |
 | `src/OnlineExamer.Infrastructure` | Database, accounts, Excel, email and the starting data |
 | `src/OnlineExamer.Web/Components` | Layout and reusable components |
-| `src/OnlineExamer.Web/Features` | The pages, one folder for each feature |
+| `src/OnlineExamer.Web/Features` | The pages, one folder for each feature, with `Pages`, `Components` and `Models` inside |
 | `docs/exam-papers` | The original exam papers as PDF |
+
+Each class, interface and enum has its own file, named after it. What a service returns or takes is in the `Models` folder next
+to it. Components with logic keep it in a `.razor.cs` file. A short `@code` block is only for parameters and small helpers.
 
 Every page in `Features/Admin` needs the Admin role, because `Features/Admin/_Imports.razor` sets it for the folder.
 

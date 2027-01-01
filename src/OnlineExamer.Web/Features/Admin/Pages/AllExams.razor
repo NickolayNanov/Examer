@@ -1,0 +1,51 @@
+@page "/Admin/AllExams"
+@rendermode InteractiveServer
+
+<PageHeader Title="Изпити" BackHref="Admin" BackText="Админ панел">
+    <Actions>
+        <a href="Admin/UploadExam" class="btn btn-secondary"><Icon Name="upload" />Качи изпит</a>
+        <a href="Admin/Create" class="btn btn-primary"><Icon Name="plus" />Нов изпит</a>
+    </Actions>
+</PageHeader>
+
+<div class="space-y-5">
+    <SearchBox Label="Име на предмет" OnSearch="text => search = text" />
+    <StatusMessage @ref="status" />
+
+    @if (exams is null)
+    {
+        <Loading />
+    }
+    else if (!Filtered.Any())
+    {
+        <EmptyState Title="Няма намерени изпити" />
+    }
+    else
+    {
+        <DataTable Items="Filtered">
+            <Header>
+                <th class="px-5 py-3">Предмет</th>
+                <th class="px-5 py-3">Година</th>
+                <th class="px-5 py-3">Въпроси</th>
+                <th class="px-5 py-3">Предадени опити</th>
+                <th class="px-5 py-3"><span class="sr-only">Действия</span></th>
+            </Header>
+            <Row Context="exam">
+                <td data-label="Предмет" class="font-medium">@exam.SubjectName</td>
+                <td data-label="Година">@exam.Label</td>
+                <td data-label="Въпроси">@exam.QuestionCount</td>
+                <td data-label="Предадени опити">@exam.AttemptCount</td>
+                <td class="sm:text-right">
+                    <Button Variant="ButtonVariant.DangerQuiet" OnClick="() => Ask(exam)">Изтрий<span class="sr-only"> @exam.SubjectName @exam.Label</span></Button>
+                </td>
+            </Row>
+        </DataTable>
+    }
+</div>
+
+<ConfirmDialog @bind-Open="confirming" Title="Изтриване на изпит" ConfirmText="Изтрий" OnConfirm="DeleteAsync">
+    <p>
+        Сигурни ли сте, че искате да изтриете <strong>@selected?.SubjectName - @selected?.Label</strong>?
+        Ще бъдат изтрити и всички резултати на ученици по този изпит.
+    </p>
+</ConfirmDialog>

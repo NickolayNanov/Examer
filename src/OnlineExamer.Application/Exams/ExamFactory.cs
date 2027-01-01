@@ -1,3 +1,4 @@
+using OnlineExamer.Application.Exams.Models;
 using OnlineExamer.Domain;
 
 namespace OnlineExamer.Application.Exams;

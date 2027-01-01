@@ -1,6 +1,6 @@
-namespace OnlineExamer.Application.Exams;
+using OnlineExamer.Application.Exams.Models;
 
-public sealed record WorkbookContent(IReadOnlyList<QuestionDraft> Questions, IReadOnlyList<string> Errors);
+namespace OnlineExamer.Application.Exams;
 
 public interface IExamWorkbookReader
 {

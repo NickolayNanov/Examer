@@ -4,7 +4,8 @@ using OnlineExamer.Infrastructure.Seeding;
 using OnlineExamer.Web;
 using OnlineExamer.Web.Components;
 using OnlineExamer.Web.Features.Account;
-using OnlineExamer.Web.Infrastructure;
+using OnlineExamer.Web.Infrastructure.Endpoints;
+using OnlineExamer.Web.Infrastructure.Security;
 
 var builder = WebApplication.CreateBuilder(args);
 

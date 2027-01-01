@@ -1,39 +1,9 @@
-using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
+using OnlineExamer.Application.Attempts.Models;
 using OnlineExamer.Application.Common;
 using OnlineExamer.Domain;
 
 namespace OnlineExamer.Application.Attempts;
-
-public interface IAttemptService
-{
-    /// <summary>Continues the student's open attempt at this exam, or starts one. Null when there is no such exam.</summary>
-    Task<OpenAttempt?> StartOrResumeAsync(string subjectSlug, string examSlug, CancellationToken cancellationToken = default);
-
-    /// <summary>Saves the options picked for one question, replacing the earlier ones.</summary>
-    Task<Result> SaveAnswerAsync(
-        int attemptId, int questionId, IReadOnlyCollection<int> optionIds, CancellationToken cancellationToken = default);
-
-    /// <summary>Saves what the student wrote for one open question, a text for each box.</summary>
-    Task<Result> SaveTextAsync(
-        int attemptId, int questionId, IReadOnlyList<string> parts, CancellationToken cancellationToken = default);
-
-    /// <summary>Gives the student's own points for a written answer of a submitted attempt.</summary>
-    Task<Result> AssessAsync(int attemptId, int questionId, int points, CancellationToken cancellationToken = default);
-
-    Task<Result> SubmitAsync(int attemptId, CancellationToken cancellationToken = default);
-
-    /// <summary>The signed-in student's score. Null when the attempt is not theirs.</summary>
-    Task<AttemptResult?> GetResultAsync(int attemptId, CancellationToken cancellationToken = default);
-
-    Task<PagedList<AttemptSummary>> ListMineAsync(int page, CancellationToken cancellationToken = default);
-
-    /// <summary>Every question with the right and picked answers, for the student who solved it or an admin.</summary>
-    Task<AttemptReview?> GetReviewAsync(int attemptId, CancellationToken cancellationToken = default);
-
-    /// <summary>For admins only.</summary>
-    Task<PagedList<AttemptSummary>> ListForUserAsync(string userId, int page, CancellationToken cancellationToken = default);
-}
 
 internal sealed class AttemptService(IExamerDbContextFactory contextFactory, ICurrentUser currentUser, TimeProvider timeProvider)
     : IAttemptService
@@ -85,11 +55,11 @@ internal sealed class AttemptService(IExamerDbContextFactory contextFactory, ICu
             attempt.Id,
             exam.Subject.Name,
             Exam.Label(exam.Year, exam.Edition),
-            [.. Numbered(exam).Select(item => new OpenQuestion(
+            [.. AttemptMapping.Numbered(exam).Select(item => new OpenQuestion(
                 item.Question.Id, item.Number, item.Question.Type, item.Question.Text, item.Question.Points, item.Question.ImageUrl,
-                [.. InOrder(item.Question.Options).Select(option => new OpenOption(option.Id, option.Text))],
+                [.. AttemptMapping.InOrder(item.Question.Options).Select(option => new OpenOption(option.Id, option.Text))],
                 [.. selected[item.Question.Id]],
-                Boxes(item.Question, texts.GetValueOrDefault(item.Question.Id))))]);
+                AttemptMapping.Boxes(item.Question, texts.GetValueOrDefault(item.Question.Id))))]);
     }
 
     public async Task<Result> SaveAnswerAsync(
@@ -231,7 +201,7 @@ internal sealed class AttemptService(IExamerDbContextFactory contextFactory, ICu
         var submitted = Submitted(context, user.Id);
         var attempt = await submitted
             .Where(attempt => attempt.Id == attemptId)
-            .Select(ToSummary)
+            .Select(AttemptMapping.ToSummary)
             .SingleOrDefaultAsync(cancellationToken);
         if (attempt is null)
         {
@@ -244,7 +214,7 @@ internal sealed class AttemptService(IExamerDbContextFactory contextFactory, ICu
                 && other.SubmittedAt <= attempt.SubmittedAt)
             .OrderByDescending(other => other.SubmittedAt)
             .Take(PreviousCount)
-            .Select(ToSummary)
+            .Select(AttemptMapping.ToSummary)
             .ToListAsync(cancellationToken);
         return new AttemptResult(attempt, previous);
     }
@@ -290,45 +260,8 @@ internal sealed class AttemptService(IExamerDbContextFactory contextFactory, ICu
         var texts = attempt.Texts.ToDictionary(text => text.QuestionId);
         return new AttemptReview(
             summary,
-            [.. Numbered(exam).Select(item => Review(
+            [.. AttemptMapping.Numbered(exam).Select(item => AttemptMapping.Review(
                 item.Question, item.Number, [.. selected[item.Question.Id]], texts.GetValueOrDefault(item.Question.Id)))]);
-    }
-
-    private static ReviewedQuestion Review(Question question, int? number, HashSet<int> selected, AttemptText? text)
-    {
-        var outcome = question.Points == 0 ? QuestionOutcome.NotScored
-            : question.IsText ? OutcomeOf(question, text)
-            : selected.Count == 0 ? QuestionOutcome.Unanswered
-            : question.Score(selected) > 0 ? QuestionOutcome.Correct
-            : QuestionOutcome.Wrong;
-        return new ReviewedQuestion(
-            question.Id, number, question.Type, question.Text, question.Points, question.ImageUrl, outcome,
-            [.. InOrder(question.Options).Select(option => new ReviewedOption(option.Text, option.IsCorrect, selected.Contains(option.Id)))],
-            question.IsText
-                ? new ReviewedText(
-                    Boxes(question, text),
-                    question.Solution ?? (question.SolutionImageUrl is null ? question.ParseKey().Describe() : null),
-                    question.SolutionImageUrl, text?.Points, text?.IsSelfAssessed ?? false)
-                : null);
-    }
-
-    private static QuestionOutcome OutcomeOf(Question question, AttemptText? text) =>
-        text is null ? QuestionOutcome.Unanswered
-        : text.Points is null ? QuestionOutcome.Waiting
-        : text.Points == 0 ? QuestionOutcome.Wrong
-        : text.Points == question.Points ? QuestionOutcome.Correct
-        : QuestionOutcome.Partial;
-
-    private static IReadOnlyList<TextBox> Boxes(Question question, AttemptText? text)
-    {
-        if (!question.IsText)
-        {
-            return [];
-        }
-
-        var key = question.ParseKey();
-        return [.. key.Parts.Select((part, index) => new TextBox(
-            part.Label, text?.Parts.ElementAtOrDefault(index) ?? "", key.CanCheck, part.Items.Count > 1))];
     }
 
     private static async Task<PagedList<AttemptSummary>> ListAsync(
@@ -341,7 +274,7 @@ internal sealed class AttemptService(IExamerDbContextFactory contextFactory, ICu
             .OrderByDescending(attempt => attempt.SubmittedAt)
             .Skip((page - 1) * PageSize)
             .Take(PageSize)
-            .Select(ToSummary)
+            .Select(AttemptMapping.ToSummary)
             .ToListAsync(cancellationToken);
         return new PagedList<AttemptSummary>(items, page, PageSize, count);
     }
@@ -354,13 +287,6 @@ internal sealed class AttemptService(IExamerDbContextFactory contextFactory, ICu
 
     private static IQueryable<Attempt> Submitted(IExamerDbContext context, string userId) =>
         context.Attempts.AsNoTracking().Where(attempt => attempt.UserId == userId && attempt.SubmittedAt != null);
-
-    private static readonly Expression<Func<Attempt, AttemptSummary>> ToSummary = attempt => new AttemptSummary(
-        attempt.Id, attempt.Exam.Subject.Name, attempt.Exam.Subject.Slug,
-        Exam.Label(attempt.Exam.Year, attempt.Exam.Edition), attempt.Exam.Slug,
-        attempt.SubmittedAt!.Value, attempt.Score, attempt.MaxScore,
-        attempt.Texts.Count(text => text.Points == null),
-        attempt.Texts.Where(text => text.IsSelfAssessed).Sum(text => text.Points ?? 0));
 
     private static IQueryable<Exam> WithQuestions(IQueryable<Exam> exams) =>
         exams.AsNoTracking()
@@ -387,16 +313,4 @@ internal sealed class AttemptService(IExamerDbContextFactory contextFactory, ICu
             .Where(attempt => attempt.Id == attemptId && attempt.UserId == userId && attempt.SubmittedAt == null)
             .ExecuteUpdateAsync(update => update.SetProperty(attempt => attempt.LastActivityAt, now), cancellationToken) == 1;
     }
-
-    /// <summary>Reading texts are not questions, so they don't get a number.</summary>
-    private static IEnumerable<(Question Question, int? Number)> Numbered(Exam exam)
-    {
-        var number = 0;
-        foreach (var question in exam.Questions.OrderBy(question => question.Number))
-        {
-            yield return (question, question.Type == QuestionType.ReadingText ? null : ++number);
-        }
-    }
-
-    private static IEnumerable<AnswerOption> InOrder(IEnumerable<AnswerOption> options) => options.OrderBy(option => option.Position);
 }

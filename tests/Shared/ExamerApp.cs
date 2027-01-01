@@ -1,7 +1,6 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Hosting.StaticWebAssets;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -15,8 +14,6 @@ using Testcontainers.PostgreSql;
 [assembly: AssemblyFixture(typeof(ExamerApp))]
 
 namespace OnlineExamer.Tests;
-
-public sealed record TestUser(string Id, string Name, bool IsAdmin);
 
 /// <summary>The whole app on an empty PostgreSQL database in Docker. Every test run creates and seeds it once.</summary>
 public sealed class ExamerApp : WebApplicationFactory<Program>, IAsyncLifetime
@@ -80,17 +77,5 @@ public sealed class ExamerApp : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("RateLimiting:FormPostsPerMinute", "1000");
         builder.UseSetting("SendGrid:ApiKey", "not-a-real-key");
         builder.ConfigureTestServices(services => services.AddSingleton<IContactService>(Contact));
-    }
-}
-
-/// <summary>Keeps the messages, so that no test sends a real email.</summary>
-public sealed class FakeContactService : IContactService
-{
-    public List<ContactMessage> Messages { get; } = [];
-
-    public Task<Result> SendAsync(ContactMessage message, CancellationToken cancellationToken = default)
-    {
-        Messages.Add(message);
-        return Task.FromResult(Result.Success);
     }
 }

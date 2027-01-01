@@ -1,0 +1,16 @@
+@page "/SolvedExams"
+@attribute [Authorize]
+
+<PageHeader Title="Решавани изпити" Description="Всички изпити, които сте предали." />
+
+@if (attempts is { TotalCount: > 0 })
+{
+    <ResultGrid Attempts="attempts.Items" />
+    <Pagination Page="attempts.Page" PageCount="attempts.PageCount" Href="@(page => $"SolvedExams?page={page}")" />
+}
+else
+{
+    <EmptyState Title="Още нямате решени изпити">
+        <a href="izpiti" class="btn btn-primary">Избери изпит</a>
+    </EmptyState>
+}

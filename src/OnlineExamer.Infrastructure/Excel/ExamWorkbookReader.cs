@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using ClosedXML.Excel;
 using OnlineExamer.Application.Exams;
+using OnlineExamer.Application.Exams.Models;
 using OnlineExamer.Domain;
 
 namespace OnlineExamer.Infrastructure.Excel;
