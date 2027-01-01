@@ -1,0 +1,25 @@
+using OnlineExamer.Domain;
+
+namespace OnlineExamer.Application.Exams;
+
+public sealed record ExamSummary(int Id, string SubjectName, string SubjectSlug, int Year, int QuestionCount, int AttemptCount);
+
+public sealed record ExamDraft(int SubjectId, int Year, IReadOnlyList<QuestionDraft> Questions);
+
+public sealed record QuestionDraft(
+    QuestionType Type, string Text, int Points, IReadOnlyList<OptionDraft> Options, string? ImageUrl = null);
+
+public sealed record OptionDraft(string Text, bool IsCorrect);
+
+public enum ImportStatus
+{
+    Imported,
+    ExamExists,
+    Failed,
+}
+
+public sealed record ImportResult(
+    ImportStatus Status, string SubjectName = "", int Year = 0, int QuestionCount = 0, IReadOnlyList<string>? Errors = null)
+{
+    public static ImportResult Failure(params IReadOnlyList<string> errors) => new(ImportStatus.Failed, Errors: errors);
+}
