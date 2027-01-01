@@ -1,0 +1,43 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <UserSecretsId>aspnet-OnlineExamer.Web-A99E1916-43E0-4B09-9FA7-D9B5E38899C0</UserSecretsId>
+    <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
+    <NpmStampFile>node_modules/.package-lock.json</NpmStampFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\OnlineExamer.Application\OnlineExamer.Application.csproj" />
+    <ProjectReference Include="..\OnlineExamer.Infrastructure\OnlineExamer.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Remove="node_modules\**;package*.json" />
+    <Compile Remove="node_modules\**" />
+    <None Include="package.json;Styles\app.css" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="OnlineExamer.UnitTests" />
+    <InternalsVisibleTo Include="OnlineExamer.IntegrationTests" />
+  </ItemGroup>
+
+  <!-- Tailwind writes wwwroot/app.css. The Docker build makes that file in its own stage and skips these targets. -->
+  <Target Name="RestoreNpmPackages" Condition="'$(SkipTailwind)' != 'true'" Inputs="package-lock.json" Outputs="$(NpmStampFile)">
+    <Exec Command="npm ci --no-audit --no-fund" />
+  </Target>
+
+  <Target Name="BuildTailwind" Condition="'$(SkipTailwind)' != 'true'" DependsOnTargets="RestoreNpmPackages" BeforeTargets="AssignTargetPaths;ResolveProjectStaticWebAssets">
+    <Exec Command="npm run --silent css:build" StandardErrorImportance="low" />
+    <ItemGroup>
+      <Content Remove="wwwroot\app.css" />
+      <Content Include="wwwroot\app.css" />
+    </ItemGroup>
+  </Target>
+
+</Project>
