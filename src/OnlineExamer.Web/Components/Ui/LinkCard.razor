@@ -1,0 +1,15 @@
+<a href="@Href" class="card-link">
+    <span class="min-w-0 flex-1">
+        <span class="block text-lg font-semibold break-words text-slate-900">@Title</span>
+        <span class="block text-sm text-slate-600">@Text</span>
+    </span>
+    <Icon Name="chevron" Class="size-5 shrink-0 text-slate-400" />
+</a>
+
+@code {
+    [Parameter, EditorRequired] public string Href { get; set; } = "";
+
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+
+    [Parameter] public string? Text { get; set; }
+}

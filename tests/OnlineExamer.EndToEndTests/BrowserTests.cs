@@ -1,0 +1,192 @@
+using Microsoft.Playwright;
+using OnlineExamer.Tests;
+using static Microsoft.Playwright.Assertions;
+
+namespace OnlineExamer.EndToEndTests;
+
+/// <summary>A real browser against the running app. Set CHROMIUM_PATH to use a browser that Playwright did not install.</summary>
+public sealed class BrowserTests(ExamerApp app) : IAsyncLifetime
+{
+    private IPlaywright playwright = null!;
+    private IBrowser browser = null!;
+
+    private string Address => app.ClientOptions.BaseAddress.ToString();
+
+    public async ValueTask InitializeAsync()
+    {
+        playwright = await Playwright.CreateAsync();
+        browser = await playwright.Chromium.LaunchAsync(new() { ExecutablePath = Environment.GetEnvironmentVariable("CHROMIUM_PATH") });
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await browser.DisposeAsync();
+        playwright.Dispose();
+    }
+
+    [Fact]
+    public async Task Two_students_solve_the_same_exam_at_the_same_time()
+    {
+        var first = await SignInAsync(await app.CreateUserAsync());
+        var second = await SignInAsync(await app.CreateUserAsync());
+        await Task.WhenAll(OpenExamAsync(first), OpenExamAsync(second));
+
+        // They take turns, which is when the old site mixed up their answers.
+        for (var question = 0; question < 4; question++)
+        {
+            await Task.WhenAll(PickAsync(first, question, option: 0), PickAsync(second, question, option: 2));
+        }
+
+        foreach (var (page, option) in new[] { (first, 0), (second, 2) })
+        {
+            await Expect(page.GetByText("Всичко е запазено").First).ToBeVisibleAsync();
+            await page.ReloadAsync();
+            await Expect(page.GetByText("Отговорени 4 от 30")).ToBeVisibleAsync();
+            for (var question = 0; question < 4; question++)
+            {
+                await Expect(Option(page, question, option)).ToBeCheckedAsync();
+            }
+        }
+
+        await SubmitAsync(first);
+        await Expect(first.GetByText("от 30 точки")).ToBeVisibleAsync();
+
+        // The second student is still solving after the first one is done.
+        await PickAsync(second, 4, option: 2);
+        await Expect(second.GetByText("Отговорени 5 от 30")).ToBeVisibleAsync();
+        await SubmitAsync(second);
+        await second.GetByText("Прегледай отговорите").ClickAsync();
+        await Expect(second.GetByText("Вашият отговор")).ToHaveCountAsync(5);
+    }
+
+    [Fact]
+    public async Task An_admin_uploads_an_exam_and_creates_one_by_hand()
+    {
+        var page = await SignInAsync(await app.CreateUserAsync(isAdmin: true));
+
+        await page.GotoAsync(Address + "Admin/UploadExam");
+        var input = page.Locator("input[type=file]");
+        await Expect(input).ToBeEnabledAsync();
+        await input.SetInputFilesAsync(new FilePayload { Name = "География_2020.xlsx", MimeType = "", Buffer = SeedFile("География_2019.xlsx") });
+        await Expect(page.GetByText("Изпитът по География за 2020 г. беше качен.")).ToBeVisibleAsync();
+
+        await page.GotoAsync(Address + "Admin/Create");
+        await AddOpenQuestionAsync(page);
+        await AddOpenQuestionAsync(page);
+        await page.GetByText("Добави въпрос").ClickAsync();
+        await page.GetByLabel("Текст", new() { Exact = true }).FillAsync("2 + 2 = ?");
+        foreach (var (letter, text) in new[] { ("А", "3"), ("Б", "4"), ("В", "5"), ("Г", "6") })
+        {
+            await page.GetByLabel($"Отговор {letter}", new() { Exact = true }).FillAsync(text);
+        }
+
+        await page.GetByLabel("Отговор Б е верен").CheckAsync();
+        await page.GetByText("Запиши").ClickAsync();
+        await Expect(page.GetByText("Въпроси (3)")).ToBeVisibleAsync();
+        await page.GetByLabel("Предмет").SelectOptionAsync("Математика");
+        await page.GetByLabel("Година").FillAsync("2021");
+        await page.GetByText("Създай изпита").ClickAsync();
+        await Expect(page.GetByText("Изпитът по Математика за 2021 г. беше създаден.")).ToBeVisibleAsync();
+    }
+
+    [Fact]
+    public async Task Answers_survive_a_connection_that_was_gone_for_long()
+    {
+        var page = await SignInAsync(await app.CreateUserAsync());
+        await OpenExamAsync(page);
+        await PickAsync(page, 0, option: 1);
+        await Expect(page.GetByText("Всичко е запазено").First).ToBeVisibleAsync();
+
+        // What Blazor does by itself after a long disconnect.
+        await page.EvaluateAsync("async () => { await Blazor.pauseCircuit(); await Blazor.resumeCircuit(); }");
+        await PickAsync(page, 1, option: 1);
+
+        await Expect(page.GetByText("Отговорени 2 от 30")).ToBeVisibleAsync();
+    }
+
+    [Theory]
+    [InlineData(360, 740)]
+    [InlineData(820, 1180)]
+    [InlineData(1440, 900)]
+    public async Task No_page_scrolls_sideways_or_logs_an_error(int width, int height)
+    {
+        var page = await SignInAsync(await app.CreateUserAsync(isAdmin: true));
+        var errors = new List<string>();
+        page.PageError += (_, error) => errors.Add(error);
+        page.Console += (_, message) =>
+        {
+            // Images come from another site, which a test machine may not reach. Only debug builds ask for the hot reload file.
+            if (message.Type == "error"
+                && !message.Text.Contains("net::", StringComparison.Ordinal)
+                && !message.Location.Contains("hot-reload", StringComparison.Ordinal))
+            {
+                errors.Add($"{page.Url}: {message.Text} {message.Location}");
+            }
+        };
+        await page.SetViewportSizeAsync(width, height);
+
+        foreach (var address in new[]
+        {
+            "", "AllExams", "AllExams/geography", "AllExams/bulgarian/2018", "SolvedExams", "SchoolSubjects", "Contacts",
+            "Admin", "Admin/AllExams", "Admin/Users", "Admin/Create", "Admin/CreateSubject", "Admin/UploadExam",
+        })
+        {
+            await page.GotoAsync(Address + address);
+            await Expect(page.Locator("h1")).ToBeVisibleAsync();
+            var overflow = await page.EvaluateAsync<int>("document.documentElement.scrollWidth - document.documentElement.clientWidth");
+            Assert.True(overflow <= 0, $"/{address} is {overflow} pixels too wide at {width}.");
+        }
+
+        Assert.True(errors.Count == 0, string.Join(Environment.NewLine, errors));
+    }
+
+    private async Task<IPage> SignInAsync(TestUser user)
+    {
+        var context = await browser.NewContextAsync();
+        context.SetDefaultTimeout(10_000);
+        var page = await context.NewPageAsync();
+        await page.GotoAsync(Address + "Authentication/Login");
+        await page.GetByLabel("Потребителско име").FillAsync(user.Name);
+        await page.GetByLabel("Парола").FillAsync(ExamerApp.Password);
+        await page.GetByRole(AriaRole.Main).GetByRole(AriaRole.Button, new() { Name = "Вход" }).ClickAsync();
+        await Expect(page.GetByText("Здравейте").First).ToBeVisibleAsync();
+        return page;
+    }
+
+    private static async Task AddOpenQuestionAsync(IPage page)
+    {
+        await page.GetByText("Добави въпрос").ClickAsync();
+        await page.GetByLabel("Вид въпрос").SelectOptionAsync("Open");
+        await page.GetByLabel("Текст", new() { Exact = true }).FillAsync("Напишете есе.");
+        await page.GetByText("Запиши").ClickAsync();
+        await Expect(page.GetByRole(AriaRole.Dialog)).ToHaveCountAsync(0);
+    }
+
+    private async Task OpenExamAsync(IPage page)
+    {
+        await page.GotoAsync(Address + "AllExams/geography/2017");
+        await Expect(Option(page, 0, 0)).ToBeEnabledAsync();
+    }
+
+    private static ILocator Option(IPage page, int question, int option) =>
+        page.GetByRole(AriaRole.Radiogroup).Nth(question).GetByRole(AriaRole.Radio).Nth(option);
+
+    private static Task PickAsync(IPage page, int question, int option) => Option(page, question, option).CheckAsync();
+
+    private static async Task SubmitAsync(IPage page)
+    {
+        await page.GetByText("Предай изпита").ClickAsync();
+        await page.GetByRole(AriaRole.Dialog).GetByRole(AriaRole.Button, new() { Name = "Предай" }).ClickAsync();
+        await Expect(page.GetByText("Вашият резултат")).ToBeVisibleAsync();
+    }
+
+    private static byte[] SeedFile(string name)
+    {
+        var assembly = typeof(Infrastructure.DependencyInjection).Assembly;
+        var resource = assembly.GetManifestResourceNames().Single(resource => resource.EndsWith(name, StringComparison.Ordinal));
+        using var stream = assembly.GetManifestResourceStream(resource)!;
+        using var content = new MemoryStream();
+        stream.CopyTo(content);
+        return content.ToArray();
+    }
+}

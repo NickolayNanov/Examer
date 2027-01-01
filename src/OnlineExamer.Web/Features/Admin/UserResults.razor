@@ -1,0 +1,40 @@
+@page "/Admin/Users/{UserId}/Results"
+@inject IUserAdminService UserAdmin
+@inject IAttemptService Attempts
+@inject NavigationManager Navigation
+
+@if (user is not null && attempts is not null)
+{
+    <PageHeader Title="@($"Резултати на {user.UserName}")" BackHref="Admin/Users" BackText="Потребители" />
+
+    @if (attempts.TotalCount == 0)
+    {
+        <EmptyState Title="Този потребител няма решени изпити" />
+    }
+    else
+    {
+        <ResultGrid Attempts="attempts.Items" ReviewPath="@($"Admin/Users/{user.Id}/Results")" />
+        <Pagination Page="attempts.Page" PageCount="attempts.PageCount" Href="@(page => $"Admin/Users/{user.Id}/Results?page={page}")" />
+    }
+}
+
+@code {
+    private UserSummary? user;
+    private PagedList<AttemptSummary>? attempts;
+
+    [Parameter] public string UserId { get; set; } = "";
+
+    [SupplyParameterFromQuery(Name = "page")] private int? PageNumber { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        user = await UserAdmin.FindAsync(UserId);
+        if (user is null)
+        {
+            Navigation.NotFound();
+            return;
+        }
+
+        attempts = await Attempts.ListForUserAsync(UserId, PageNumber ?? 1);
+    }
+}

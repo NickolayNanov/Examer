@@ -1,0 +1,90 @@
+<section class="card mb-6 flex flex-wrap items-center justify-between gap-6 p-6">
+    <ScoreSummary Attempt="Review.Attempt" />
+    <dl class="flex flex-wrap gap-6 text-sm">
+        @foreach (var (outcome, label) in Shown)
+        {
+            <div>
+                <dt class="text-slate-600">@label</dt>
+                <dd class="text-xl font-semibold">@Review.Questions.Count(question => question.Outcome == outcome)</dd>
+            </div>
+        }
+    </dl>
+</section>
+
+@if (Review.Questions.All(question => question.Outcome is QuestionOutcome.Correct or QuestionOutcome.NotScored))
+{
+    <div class="mb-6"><Alert Kind="AlertKind.Success">Нямате нито една грешка. Поздравления!</Alert></div>
+}
+
+<div class="space-y-5">
+    @foreach (var question in Review.Questions)
+    {
+        <QuestionCard @key="question.Id" Id="@($"question-{question.Id}")" Number="question.Number" Text="@question.Text" ImageUrl="@question.ImageUrl">
+            <Badge>
+                @if (BadgeText(question.Outcome) is { } text)
+                {
+                    <span class="shrink-0 rounded-full px-3 py-1 text-xs font-semibold @BadgeColor(question.Outcome)">@text</span>
+                }
+            </Badge>
+            <ChildContent>
+                @if (question.Options.Count > 0)
+                {
+                    <ul class="mt-4 space-y-2">
+                        @for (var i = 0; i < question.Options.Count; i++)
+                        {
+                            var option = question.Options[i];
+                            <li class="flex min-h-12 flex-wrap items-center gap-3 rounded-lg border px-4 py-3 @OptionColor(option)">
+                                <AnswerText Index="i" Text="@option.Text" />
+                                @if (OptionNote(option) is { } note)
+                                {
+                                    <span class="text-xs font-semibold">@note</span>
+                                }
+                            </li>
+                        }
+                    </ul>
+                }
+            </ChildContent>
+        </QuestionCard>
+    }
+</div>
+
+@code {
+    private static readonly Dictionary<QuestionOutcome, string> Shown = new()
+    {
+        [QuestionOutcome.Correct] = "Верни",
+        [QuestionOutcome.Wrong] = "Грешни",
+        [QuestionOutcome.Unanswered] = "Без отговор",
+    };
+
+    [Parameter, EditorRequired] public AttemptReview Review { get; set; } = null!;
+
+    private static string? BadgeText(QuestionOutcome outcome) => outcome switch
+    {
+        QuestionOutcome.Correct => "Верен",
+        QuestionOutcome.Wrong => "Грешен",
+        QuestionOutcome.Unanswered => "Без отговор",
+        _ => null,
+    };
+
+    private static string BadgeColor(QuestionOutcome outcome) => outcome switch
+    {
+        QuestionOutcome.Correct => "bg-emerald-100 text-emerald-900",
+        QuestionOutcome.Wrong => "bg-red-100 text-red-900",
+        _ => "bg-amber-100 text-amber-900",
+    };
+
+    private static string OptionColor(ReviewedOption option) => option switch
+    {
+        { IsCorrect: true } => "border-emerald-300 bg-emerald-50 text-emerald-950",
+        { IsSelected: true } => "border-red-300 bg-red-50 text-red-950",
+        _ => "border-slate-200 text-slate-700",
+    };
+
+    private static string? OptionNote(ReviewedOption option) => option switch
+    {
+        { IsCorrect: true, IsSelected: true } => "Вашият отговор, верен",
+        { IsCorrect: true } => "Верен отговор",
+        { IsSelected: true } => "Вашият отговор",
+        _ => null,
+    };
+}

@@ -1,0 +1,50 @@
+@inherits BunitContext
+@code {
+    [Fact]
+    public void An_answer_that_is_only_its_letter_shows_the_letter_once()
+    {
+        Assert.Equal("А", Render(@<AnswerText Index="0" Text="А" />).Nodes.Select(node => node.TextContent).Aggregate(string.Concat).Trim());
+        Assert.Contains("София", Render(@<AnswerText Index="0" Text="София" />).Markup);
+    }
+
+    [Fact]
+    public void Pagination_is_hidden_for_one_page_and_stops_at_the_ends()
+    {
+        Assert.Empty(Render(@<Pagination Page="1" PageCount="1" Href="@(page => $"?page={page}")" />).Markup.Trim());
+
+        var links = Render(@<Pagination Page="1" PageCount="3" Href="@(page => $"?page={page}")" />).FindAll("a");
+        Assert.Equal("?page=2", Assert.Single(links).GetAttribute("href"));
+    }
+
+    [Fact]
+    public void Text_from_an_exam_is_shown_as_text_and_not_as_html()
+    {
+        var card = Render(@<QuestionCard Id="q" Number="1" Text="<script>alert(1)</script>" />);
+
+        Assert.Empty(card.FindAll("script"));
+        Assert.Contains("<script>", card.Find("#q-text").TextContent);
+    }
+
+    [Fact]
+    public void Review_marks_the_right_and_the_picked_answers()
+    {
+        var summary = new AttemptSummary(1, "География", "geography", 2019, DateTime.UtcNow, 1, 3);
+        ReviewedQuestion[] questions =
+        [
+            Reviewed(1, QuestionOutcome.Correct, [new("a", true, true), new("b", false, false)]),
+            Reviewed(2, QuestionOutcome.Wrong, [new("a", true, false), new("b", false, true)]),
+            Reviewed(3, QuestionOutcome.Unanswered, [new("a", true, false), new("b", false, false)]),
+        ];
+
+        var review = Render(@<AttemptReviewView Review="new AttemptReview(summary, questions)" />);
+
+        Assert.Contains("33%", review.Markup);
+        Assert.Contains("Вашият отговор, верен", review.Find("#question-1").TextContent);
+        Assert.Contains("Вашият отговор", review.Find("#question-2 li:last-child").TextContent);
+        Assert.Contains("Верен отговор", review.Find("#question-2 li:first-child").TextContent);
+        Assert.Contains("Без отговор", review.Find("#question-3").TextContent);
+    }
+
+    private static ReviewedQuestion Reviewed(int number, QuestionOutcome outcome, ReviewedOption[] options) =>
+        new(number, number, QuestionType.SingleChoice, "Въпрос", 1, null, outcome, options);
+}

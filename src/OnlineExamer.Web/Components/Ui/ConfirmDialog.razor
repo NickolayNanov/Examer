@@ -1,0 +1,40 @@
+<Modal Open="Open" OpenChanged="OpenChanged" Title="@Title">
+    <div class="text-slate-600">@ChildContent</div>
+    <div class="mt-6 flex flex-wrap justify-end gap-2">
+        <Button Variant="ButtonVariant.Secondary" OnClick="() => OpenChanged.InvokeAsync(false)">Отказ</Button>
+        <Button Variant="Variant" Busy="busy" OnClick="ConfirmAsync">@ConfirmText</Button>
+    </div>
+</Modal>
+
+@code {
+    private bool busy;
+
+    [Parameter] public bool Open { get; set; }
+
+    [Parameter] public EventCallback<bool> OpenChanged { get; set; }
+
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+
+    [Parameter] public string ConfirmText { get; set; } = "Потвърди";
+
+    [Parameter] public ButtonVariant Variant { get; set; } = ButtonVariant.Danger;
+
+    [Parameter, EditorRequired] public EventCallback OnConfirm { get; set; }
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private async Task ConfirmAsync()
+    {
+        busy = true;
+        try
+        {
+            await OnConfirm.InvokeAsync();
+        }
+        finally
+        {
+            busy = false;
+        }
+
+        await OpenChanged.InvokeAsync(false);
+    }
+}

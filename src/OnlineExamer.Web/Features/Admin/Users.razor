@@ -1,0 +1,129 @@
+@page "/Admin/Users"
+@rendermode InteractiveServer
+@inject IUserAdminService UserAdmin
+@inject ICurrentUser CurrentUser
+
+<PageHeader Title="Потребители" BackHref="Admin" BackText="Админ панел" />
+
+<div class="space-y-5">
+    <div class="flex flex-wrap items-center justify-between gap-4">
+        <SearchBox Label="Потребителско име или е-поща" OnSearch="SearchAsync" />
+        <div role="group" aria-label="Роля" class="flex gap-2">
+            <Button Variant="@(admins ? ButtonVariant.Secondary : ButtonVariant.Primary)" OnClick="() => ShowAsync(false)">Потребители</Button>
+            <Button Variant="@(admins ? ButtonVariant.Primary : ButtonVariant.Secondary)" OnClick="() => ShowAsync(true)">Администратори</Button>
+        </div>
+    </div>
+    <StatusMessage @ref="status" />
+
+    @if (users is null)
+    {
+        <Loading />
+    }
+    else if (users.Items.Count == 0)
+    {
+        <EmptyState Title="Няма намерени потребители" />
+    }
+    else
+    {
+        <DataTable Items="users.Items">
+            <Header>
+                <th class="px-5 py-3">Потребителско име</th>
+                <th class="px-5 py-3">Е-поща</th>
+                <th class="px-5 py-3"><span class="sr-only">Действия</span></th>
+            </Header>
+            <Row Context="user">
+                <td data-label="Име" class="font-medium break-all">@user.UserName</td>
+                <td data-label="Е-поща" class="break-all">@user.Email</td>
+                <td>
+                    <div class="flex flex-wrap gap-2 sm:justify-end">
+                        <a href="@($"Admin/Users/{user.Id}/Results")" class="btn btn-secondary">Резултати</a>
+                        @if (user.Id != me?.Id)
+                        {
+                            <Button Variant="ButtonVariant.Secondary" OnClick="() => Ask(user, UserAction.ChangeRole)">@(user.IsAdmin ? "Отнеми права" : "Направи админ")</Button>
+                            <Button Variant="ButtonVariant.DangerQuiet" OnClick="() => Ask(user, UserAction.Delete)">Изтрий</Button>
+                        }
+                    </div>
+                </td>
+            </Row>
+        </DataTable>
+        <Pagination Page="users.Page" PageCount="users.PageCount" OnPage="LoadAsync" />
+    }
+</div>
+
+<ConfirmDialog @bind-Open="confirming" Title="@DialogTitle" ConfirmText="@(action == UserAction.Delete ? "Изтрий" : "Потвърди")" OnConfirm="ConfirmAsync">
+    @if (action == UserAction.Delete)
+    {
+        <p>Сигурни ли сте, че искате да изтриете <strong>@selected?.UserName</strong>? Ще бъдат изтрити и всички резултати.</p>
+    }
+    else if (selected?.IsAdmin == true)
+    {
+        <p>Сигурни ли сте, че искате да отнемете администраторските права на <strong>@selected.UserName</strong>?</p>
+    }
+    else
+    {
+        <p>Сигурни ли сте, че искате да дадете администраторски права на <strong>@selected?.UserName</strong>?</p>
+    }
+</ConfirmDialog>
+
+@code {
+    private PagedList<UserSummary>? users;
+    private CurrentUser? me;
+    private UserSummary? selected;
+    private UserAction action;
+    private StatusMessage status = null!;
+    private string? search;
+    private bool admins;
+    private bool confirming;
+
+    private string DialogTitle => action == UserAction.Delete ? "Изтриване на потребител"
+        : selected?.IsAdmin == true ? "Отнемане на права" : "Даване на права";
+
+    protected override async Task OnInitializedAsync()
+    {
+        me = await CurrentUser.GetAsync();
+        await LoadAsync(1);
+    }
+
+    private async Task LoadAsync(int page) => users = await UserAdmin.ListAsync(search, admins, page);
+
+    private Task SearchAsync(string? text)
+    {
+        search = text;
+        return LoadAsync(1);
+    }
+
+    private Task ShowAsync(bool showAdmins)
+    {
+        admins = showAdmins;
+        return LoadAsync(1);
+    }
+
+    private void Ask(UserSummary user, UserAction requested)
+    {
+        selected = user;
+        action = requested;
+        confirming = true;
+    }
+
+    private async Task ConfirmAsync()
+    {
+        var user = selected!;
+        if (action == UserAction.Delete)
+        {
+            status.Show(await UserAdmin.DeleteAsync(user.Id), $"Потребителят {user.UserName} беше изтрит.");
+        }
+        else
+        {
+            var result = await UserAdmin.SetAdminAsync(user.Id, !user.IsAdmin);
+            status.Show(result, user.IsAdmin ? $"{user.UserName} вече не е администратор." : $"{user.UserName} вече е администратор.");
+        }
+
+        await LoadAsync(users!.Page);
+    }
+
+    private enum UserAction
+    {
+        ChangeRole,
+        Delete,
+    }
+}

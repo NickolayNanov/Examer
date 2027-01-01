@@ -1,0 +1,17 @@
+<div class="flex items-center gap-4">
+    <span class="flex shrink-0 items-center justify-center rounded-full font-bold @Color @(Large ? "size-28 text-3xl" : "size-16 text-base")">@Attempt.Percentage%</span>
+    <span class="@(Large ? "text-xl" : "text-sm") text-slate-700"><strong>@Attempt.Score</strong> от @Plural.Points(Attempt.MaxScore)</span>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public AttemptSummary Attempt { get; set; } = null!;
+
+    [Parameter] public bool Large { get; set; }
+
+    private string Color => Attempt.Percentage switch
+    {
+        >= 75 => "bg-emerald-100 text-emerald-900",
+        >= 40 => "bg-amber-100 text-amber-900",
+        _ => "bg-red-100 text-red-900",
+    };
+}

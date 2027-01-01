@@ -1,0 +1,153 @@
+@page "/Admin/UploadExam"
+@rendermode InteractiveServer
+@inject IExamAdminService Exams
+
+<PageHeader Title="Качи изпит" BackHref="Admin" BackText="Админ панел" />
+
+<div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+    <div class="space-y-4">
+        <label class="card flex cursor-pointer flex-col items-center gap-3 border-2 border-dashed border-slate-300 px-6 py-12 text-center hover:border-brand-500 has-focus-visible:outline-2 has-focus-visible:outline-brand-500">
+            <Icon Name="upload" Class="size-8 text-brand-600" />
+            <span class="font-semibold">Изберете Excel файлове</span>
+            <span class="text-sm text-slate-600">До @MaxFiles файла .xlsx, всеки до @(MaxFileSize / 1024 / 1024) MB</span>
+            <InputFile OnChange="SelectAsync" multiple accept=".xlsx" class="sr-only" disabled="@(!RendererInfo.IsInteractive || busy)" />
+        </label>
+
+        @if (selectionError is not null)
+        {
+            <Alert Kind="AlertKind.Error">@selectionError</Alert>
+        }
+
+        @foreach (var upload in uploads)
+        {
+            <article @key="upload" class="card space-y-3 p-5">
+                <h2 class="font-semibold break-all">@upload.FileName</h2>
+                @switch (upload.Result?.Status)
+                {
+                    case null:
+                        <p class="flex items-center gap-2 text-sm text-slate-600"><Spinner />Обработва се...</p>
+                        break;
+                    case ImportStatus.Imported:
+                        <Alert Kind="AlertKind.Success">Изпитът по @upload.Result.SubjectName за @upload.Result.Year г. беше качен.</Alert>
+                        break;
+                    case ImportStatus.ExamExists:
+                        <Alert>Вече има изпит по @upload.Result.SubjectName за @upload.Result.Year г.</Alert>
+                        <Button Variant="ButtonVariant.DangerQuiet" Disabled="busy" OnClick="() => AskToReplace(upload)">Замени го</Button>
+                        break;
+                    default:
+                        <Alert Kind="AlertKind.Error">
+                            <ul class="space-y-1">
+                                @foreach (var error in upload.Result!.Errors ?? [])
+                                {
+                                    <li>@error</li>
+                                }
+                            </ul>
+                        </Alert>
+                        break;
+                }
+            </article>
+        }
+    </div>
+
+    <aside class="card h-fit p-6 text-sm text-slate-600">
+        <h2 class="mb-3 font-semibold text-slate-900">Формат на файла</h2>
+        <p>Името е „Предмет_Година.xlsx“, например <strong>География_2019.xlsx</strong>. Първият ред съдържа заглавия.</p>
+        <ol class="mt-3 list-[upper-latin] space-y-1 pl-5">
+            <li>Въпрос</li>
+            <li>Отговор А</li>
+            <li>Отговор Б</li>
+            <li>Отговор В</li>
+            <li>Отговор Г</li>
+            <li>Номер на верния отговор, или няколко: 1, 3</li>
+            <li>Точки</li>
+            <li>Единичен отговор: 1 или 0</li>
+            <li>Отворен отговор (не се използва)</li>
+            <li>Адрес на снимка</li>
+        </ol>
+        <p class="mt-3">Ред без отговори е въпрос със свободен отговор. Ако започва с „ТЕКСТ“, е текст за четене.</p>
+    </aside>
+</div>
+
+<ConfirmDialog @bind-Open="confirming" Title="Замяна на изпит" ConfirmText="Замени" OnConfirm="ReplaceAsync">
+    <p>
+        Изпитът по <strong>@selected?.Result?.SubjectName за @selected?.Result?.Year г.</strong> ще бъде заменен с новия файл.
+        Всички резултати на ученици по стария изпит ще бъдат изтрити.
+    </p>
+</ConfirmDialog>
+
+@code {
+    private const int MaxFiles = 10;
+    private const long MaxFileSize = 5 * 1024 * 1024;
+
+    private readonly List<Upload> uploads = [];
+    private Upload? selected;
+    private string? selectionError;
+    private bool confirming;
+    private bool busy;
+
+    private async Task SelectAsync(InputFileChangeEventArgs args)
+    {
+        uploads.Clear();
+        selectionError = null;
+        if (args.FileCount > MaxFiles)
+        {
+            selectionError = $"Изберете най-много {MaxFiles} файла наведнъж.";
+            return;
+        }
+
+        busy = true;
+        try
+        {
+            foreach (var file in args.GetMultipleFiles(MaxFiles))
+            {
+                var upload = new Upload(file.Name);
+                uploads.Add(upload);
+#pragma warning disable BL0012 // Shows each file before its upload finishes, in the middle of the loop.
+                StateHasChanged();
+#pragma warning restore BL0012
+
+                if (file.Size > MaxFileSize)
+                {
+                    upload.Result = ImportResult.Failure("Файлът е твърде голям.");
+                    continue;
+                }
+
+                using var content = new MemoryStream();
+                await using (var stream = file.OpenReadStream(MaxFileSize))
+                {
+                    await stream.CopyToAsync(content);
+                }
+
+                upload.Content = content.ToArray();
+                await ImportAsync(upload, replaceExisting: false);
+            }
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private void AskToReplace(Upload upload)
+    {
+        selected = upload;
+        confirming = true;
+    }
+
+    private Task ReplaceAsync() => ImportAsync(selected!, replaceExisting: true);
+
+    private async Task ImportAsync(Upload upload, bool replaceExisting)
+    {
+        using var content = new MemoryStream(upload.Content, writable: false);
+        upload.Result = await Exams.ImportAsync(content, upload.FileName, replaceExisting);
+    }
+
+    private sealed class Upload(string fileName)
+    {
+        public string FileName { get; } = fileName;
+
+        public byte[] Content { get; set; } = [];
+
+        public ImportResult? Result { get; set; }
+    }
+}

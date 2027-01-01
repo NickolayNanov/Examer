@@ -1,0 +1,40 @@
+<div class="@Class">
+    <label for="@id" class="label">@Label</label>
+    @if (Rows > 1)
+    {
+        <InputTextArea id="@id" class="input" rows="@Rows" maxlength="@MaxLength" placeholder="@Placeholder"
+                       Value="@Value" ValueChanged="ValueChanged" ValueExpression="ValueExpression" />
+    }
+    else
+    {
+        <InputText id="@id" class="input" type="@Type" autocomplete="@Autocomplete" maxlength="@MaxLength" placeholder="@Placeholder"
+                   Value="@Value" ValueChanged="ValueChanged" ValueExpression="ValueExpression" />
+    }
+    <ValidationMessage For="ValueExpression!" />
+</div>
+
+@code {
+    private string id = "";
+
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+
+    [Parameter] public string? Value { get; set; }
+
+    [Parameter] public EventCallback<string?> ValueChanged { get; set; }
+
+    [Parameter] public System.Linq.Expressions.Expression<Func<string?>>? ValueExpression { get; set; }
+
+    [Parameter] public string Type { get; set; } = "text";
+
+    [Parameter] public string? Autocomplete { get; set; }
+
+    [Parameter] public string? Placeholder { get; set; }
+
+    [Parameter] public int? MaxLength { get; set; }
+
+    [Parameter] public int Rows { get; set; } = 1;
+
+    [Parameter] public string? Class { get; set; }
+
+    protected override void OnInitialized() => id = $"field-{Guid.NewGuid():N}";
+}

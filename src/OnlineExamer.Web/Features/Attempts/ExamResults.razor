@@ -1,0 +1,39 @@
+@page "/ExamResults/{AttemptId:int}"
+@attribute [Authorize]
+@inject IAttemptService Attempts
+@inject NavigationManager Navigation
+
+@if (result is not null)
+{
+    var attempt = result.Attempt;
+    <PageHeader Title="Вашият резултат" Description="@($"{attempt.SubjectName} - {attempt.Year} г.")" />
+
+    <section class="card flex flex-col items-center gap-6 p-8 text-center">
+        <ScoreSummary Attempt="attempt" Large />
+        <div class="flex flex-wrap justify-center gap-3">
+            <a href="@($"SolvedExams/{attempt.Id}")" class="btn btn-primary">Прегледай отговорите</a>
+            <a href="@($"AllExams/{attempt.SubjectSlug}/{attempt.Year}")" class="btn btn-secondary">Реши отново</a>
+        </div>
+    </section>
+
+    @if (result.Previous.Count > 0)
+    {
+        <h2 class="mt-10 mb-4 text-lg font-semibold">Предишни опити по @attempt.SubjectName</h2>
+        <ResultGrid Attempts="result.Previous" />
+    }
+}
+
+@code {
+    private AttemptResult? result;
+
+    [Parameter] public int AttemptId { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        result = await Attempts.GetResultAsync(AttemptId);
+        if (result is null)
+        {
+            Navigation.NotFound();
+        }
+    }
+}

@@ -1,0 +1,67 @@
+@page "/Contacts"
+@attribute [EnableRateLimiting(Policies.FormPosts)]
+@using Microsoft.AspNetCore.RateLimiting
+@using OnlineExamer.Application.Contact
+@inject IContactService Contact
+
+<PageHeader Title="Контакти" Description="Имате въпрос? Пишете ни и ще отговорим възможно най-бързо." />
+
+<div class="card max-w-2xl p-6 sm:p-8">
+    @if (sent)
+    {
+        <Alert Kind="AlertKind.Success">Съобщението беше изпратено успешно. Благодарим ви!</Alert>
+    }
+    else
+    {
+        <EditForm Model="Input" FormName="contact" OnValidSubmit="SendAsync" class="space-y-5">
+            <DataAnnotationsValidator />
+            @if (error is not null)
+            {
+                <Alert Kind="AlertKind.Error">@error</Alert>
+            }
+            <div class="grid gap-5 sm:grid-cols-2">
+                <TextField Label="Вашето име" @bind-Value="Input.Name" Autocomplete="name" MaxLength="100" />
+                <TextField Label="Е-поща" Type="email" @bind-Value="Input.Email" Autocomplete="email" MaxLength="254" />
+            </div>
+            <TextField Label="Тема" @bind-Value="Input.Subject" MaxLength="150" />
+            <TextField Label="Съобщение" Rows="6" @bind-Value="Input.Message" MaxLength="5000" />
+            <Button Type="submit">Изпрати</Button>
+        </EditForm>
+    }
+</div>
+
+@code {
+    private bool sent;
+    private string? error;
+
+    [SupplyParameterFromForm] private InputModel Input { get; set; } = null!;
+
+    protected override void OnInitialized() => Input ??= new();
+
+    private async Task SendAsync()
+    {
+        var result = await Contact.SendAsync(new ContactMessage(Input.Name!, Input.Email!, Input.Subject!, Input.Message!));
+        sent = result.Succeeded;
+        error = result.Error;
+    }
+
+    private sealed class InputModel
+    {
+        [Required(ErrorMessage = "Въведете името си.")]
+        [StringLength(100, ErrorMessage = "Името е твърде дълго.")]
+        public string? Name { get; set; }
+
+        [Required(ErrorMessage = "Въведете е-поща.")]
+        [EmailAddress(ErrorMessage = "Невалидна е-поща.")]
+        [StringLength(254, ErrorMessage = "Е-пощата е твърде дълга.")]
+        public string? Email { get; set; }
+
+        [Required(ErrorMessage = "Въведете тема.")]
+        [StringLength(150, ErrorMessage = "Темата е твърде дълга.")]
+        public string? Subject { get; set; }
+
+        [Required(ErrorMessage = "Въведете съобщение.")]
+        [StringLength(5000, ErrorMessage = "Съобщението е твърде дълго.")]
+        public string? Message { get; set; }
+    }
+}

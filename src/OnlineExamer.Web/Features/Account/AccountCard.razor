@@ -1,0 +1,30 @@
+<PageTitle>@Title - Матурник</PageTitle>
+
+<div class="mx-auto max-w-md py-4 sm:py-10">
+    <div class="card p-6 sm:p-8">
+        <h1 class="mb-6 text-2xl font-bold tracking-tight">@Title</h1>
+        @if (Errors.Count > 0)
+        {
+            <div class="mb-5">
+                <Alert Kind="AlertKind.Error">
+                    @foreach (var error in Errors)
+                    {
+                        <p>@error</p>
+                    }
+                </Alert>
+            </div>
+        }
+        @ChildContent
+    </div>
+    <p class="mt-6 text-center text-sm text-slate-600">@Footer</p>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+
+    [Parameter] public IReadOnlyList<string> Errors { get; set; } = [];
+
+    [Parameter, EditorRequired] public RenderFragment? ChildContent { get; set; }
+
+    [Parameter] public RenderFragment? Footer { get; set; }
+}

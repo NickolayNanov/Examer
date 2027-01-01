@@ -1,0 +1,26 @@
+@page "/SolvedExams/{AttemptId:int}"
+@attribute [Authorize]
+@inject IAttemptService Attempts
+@inject NavigationManager Navigation
+
+@if (review is not null)
+{
+    <PageHeader Title="@($"{review.Attempt.SubjectName} - {review.Attempt.Year} г.")" BackHref="SolvedExams" BackText="Решавани изпити"
+                Description="@($"Предаден на {BulgarianTime.Format(review.Attempt.SubmittedAt)}")" />
+    <AttemptReviewView Review="review" />
+}
+
+@code {
+    private AttemptReview? review;
+
+    [Parameter] public int AttemptId { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        review = await Attempts.GetReviewAsync(AttemptId);
+        if (review is null)
+        {
+            Navigation.NotFound();
+        }
+    }
+}

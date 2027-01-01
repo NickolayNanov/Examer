@@ -1,0 +1,70 @@
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+@* The native dialog keeps keyboard focus inside and closes with Escape. *@
+<dialog @ref="dialog" aria-labelledby="@titleId" @onclose="CloseAsync"
+        class="m-auto w-[calc(100%-2rem)] rounded-xl bg-white p-0 text-slate-900 shadow-2xl backdrop:bg-slate-900/50 @(Wide ? "max-w-2xl" : "max-w-md")">
+    @if (Open)
+    {
+        <div class="flex items-start justify-between gap-4 border-b border-slate-200 px-6 py-4">
+            <h2 id="@titleId" class="text-lg font-semibold">@Title</h2>
+            <button type="button" class="-m-2 rounded-lg p-2 text-slate-500 hover:bg-slate-100" aria-label="Затвори" @onclick="CloseAsync">
+                <Icon Name="close" />
+            </button>
+        </div>
+        <div class="px-6 py-5">@ChildContent</div>
+    }
+</dialog>
+
+@code {
+    private readonly string titleId = $"title-{Guid.NewGuid():N}";
+    private ElementReference dialog;
+    private IJSObjectReference? module;
+    private bool shown;
+
+    [Parameter] public bool Open { get; set; }
+
+    [Parameter] public EventCallback<bool> OpenChanged { get; set; }
+
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+
+    [Parameter] public bool Wide { get; set; }
+
+    [Parameter, EditorRequired] public RenderFragment? ChildContent { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (Open == shown)
+        {
+            return;
+        }
+
+        shown = Open;
+        try
+        {
+            module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/modal.js");
+            await module.InvokeVoidAsync(shown ? "show" : "close", dialog);
+        }
+        catch (JSDisconnectedException)
+        {
+            // The browser is already gone.
+        }
+    }
+
+    private Task CloseAsync() => Open ? OpenChanged.InvokeAsync(false) : Task.CompletedTask;
+
+    public async ValueTask DisposeAsync()
+    {
+        if (module is not null)
+        {
+            try
+            {
+                await module.DisposeAsync();
+            }
+            catch (JSDisconnectedException)
+            {
+                // The browser is already gone.
+            }
+        }
+    }
+}

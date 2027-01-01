@@ -1,0 +1,33 @@
+<PageTitle>@Title - Матурник</PageTitle>
+
+<div class="mb-8 flex flex-wrap items-end justify-between gap-4">
+    <div class="min-w-0">
+        @if (BackHref is not null)
+        {
+            <a href="@BackHref" class="mb-2 inline-flex items-center gap-1 text-sm font-medium text-brand-700 hover:underline">
+                <Icon Name="chevron" Class="size-4 rotate-180" />@BackText
+            </a>
+        }
+        <h1 class="text-2xl font-bold tracking-tight break-words text-slate-900 sm:text-3xl">@Title</h1>
+        @if (Description is not null)
+        {
+            <p class="mt-2 max-w-2xl text-slate-600">@Description</p>
+        }
+    </div>
+    @if (Actions is not null)
+    {
+        <div class="flex flex-wrap gap-2">@Actions</div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+
+    [Parameter] public string? Description { get; set; }
+
+    [Parameter] public string? BackHref { get; set; }
+
+    [Parameter] public string BackText { get; set; } = "Назад";
+
+    [Parameter] public RenderFragment? Actions { get; set; }
+}

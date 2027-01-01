@@ -1,0 +1,12 @@
+<form class="flex w-full max-w-md gap-2" @onsubmit="() => OnSearch.InvokeAsync(text)" role="search">
+    <input type="search" class="input" aria-label="@Label" placeholder="@Label" @bind="text" />
+    <button type="submit" class="btn btn-secondary" disabled="@(!RendererInfo.IsInteractive)">Търси</button>
+</form>
+
+@code {
+    private string? text;
+
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+
+    [Parameter, EditorRequired] public EventCallback<string?> OnSearch { get; set; }
+}

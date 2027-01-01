@@ -1,0 +1,46 @@
+using OnlineExamer.Application;
+using OnlineExamer.Infrastructure;
+using OnlineExamer.Infrastructure.Seeding;
+using OnlineExamer.Web;
+using OnlineExamer.Web.Components;
+using OnlineExamer.Web.Features.Account;
+using OnlineExamer.Web.Infrastructure;
+
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services
+    .AddApplication()
+    .AddInfrastructure(builder.Configuration)
+    .AddWeb(builder.Configuration);
+
+var app = builder.Build();
+
+if (!app.Environment.IsDevelopment())
+{
+    app.UseExceptionHandler("/Error", createScopeForErrors: true);
+    app.UseHsts();
+
+    // Not in development, because the policy would block hot reload.
+    app.UseSecurityHeaders();
+}
+
+app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
+app.UseRequestLocalization("bg-BG");
+app.UseRateLimiter();
+app.UseAuthentication();
+app.UseAuthorization();
+app.UseAntiforgery();
+
+app.MapStaticAssets();
+app.MapHealthChecks("/health");
+app.MapLogout();
+app.MapRazorComponents<App>().AddInteractiveServerRenderMode(options =>
+    options.ContentSecurityFrameAncestorsPolicy = "'none'");
+
+// A broken database must stop the app, not surface later as strange errors.
+await using (var scope = app.Services.CreateAsyncScope())
+{
+    await scope.ServiceProvider.GetRequiredService<DatabaseInitializer>().InitializeAsync();
+}
+
+await app.RunAsync();

@@ -1,0 +1,43 @@
+@page "/AllExams/{Subject}"
+@attribute [Authorize]
+@inject ISubjectService Subjects
+@inject IExamCatalogService Exams
+@inject NavigationManager Navigation
+
+@if (subject is not null)
+{
+    <PageHeader Title="@subject.Name" Description="Изберете година." BackHref="AllExams" BackText="Всички изпити" />
+
+    @if (exams.Count == 0)
+    {
+        <EmptyState Title="Все още няма изпити по този предмет" />
+    }
+    else
+    {
+        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            @foreach (var exam in exams)
+            {
+                <LinkCard Href="@($"AllExams/{exam.SubjectSlug}/{exam.Year}")" Title="@($"{exam.Year} г.")" Text="@Plural.Questions(exam.QuestionCount)" />
+            }
+        </div>
+    }
+}
+
+@code {
+    private SubjectSummary? subject;
+    private IReadOnlyList<ExamSummary> exams = [];
+
+    [Parameter] public string Subject { get; set; } = "";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        subject = await Subjects.FindAsync(Subject);
+        if (subject is null)
+        {
+            Navigation.NotFound();
+            return;
+        }
+
+        exams = await Exams.ListBySubjectAsync(Subject);
+    }
+}
