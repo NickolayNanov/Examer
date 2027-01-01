@@ -85,19 +85,36 @@ also have an edition: `География_2019_август.xlsx`. Row 1 holds h
 | --- | --- |
 | A | Question |
 | B to E | Answers |
-| F | Number of the correct answer. For several: `1, 3` |
+| F | Number of the correct answer. For several: `1, 3`. For an open question, the accepted answers (see below) |
 | G | Points |
 | H | `1` for one correct answer, `0` for several |
 | I | Not used |
 | J | Image address (`https://`, or `/exam-images/` for the pictures in the repository), optional |
+| K | The official answer to an open question, as the student sees it |
+| L | Image address of the official answer, optional |
 
-A row with no answers is an open question, or a reading text if it starts with `ТЕКСТ`. Neither gives points.
+A row with no answers in B to E is an open question, or a reading text if it starts with `ТЕКСТ`.
+
+An open question with points in G can be answered on the site. Column F then holds the accepted answers, one line for each
+part:
+
+```text
+А) Дунав | река Дунав
+Б) 2 ; 4
+В) 3 > 1 > 2
+```
+
+` | ` separates equally good answers, ` ; ` several answers in any order, and ` > ` several answers in a fixed order. Capital
+letters, spaces, punctuation and Latin letters in place of Cyrillic ones make no difference, but spelling does. Without
+accepted answers the student compares their text with column K or L after submitting and gives the points. To show a box for
+each part in that case, put only the labels in F (`А)`, `Б)`). An open question without points, such as an essay, is for paper.
 
 ## Past exams
 
 `src/OnlineExamer.Infrastructure/Seeding/Exams` has the matura exams from 2009 to 2026 as Excel files, and
-`src/OnlineExamer.Web/exam-images` has their pictures. At startup the app loads the files that the database has not had yet, so
-the first start takes about half a minute longer. An exam that an admin deletes does not come back. To add an exam for
+`src/OnlineExamer.Web/exam-images` has their pictures. At startup the app loads the files that are new or changed, so
+the first start takes about half a minute longer. A changed file updates its exam and keeps the students' answers. An exam
+that an admin deletes does not come back. To add an exam for
 everyone, put its file in that folder.
 
 The questions and the answers come from the papers on the

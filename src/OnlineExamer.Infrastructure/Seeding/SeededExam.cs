@@ -4,4 +4,10 @@ namespace OnlineExamer.Infrastructure.Seeding;
 internal sealed class SeededExam
 {
     public required string FileName { get; init; }
+
+    /// <summary>Empty for a file that was loaded before the site kept this.</summary>
+    public string ContentHash { get; set; } = "";
+
+    /// <summary>The exam from this file. Null after an admin deleted or replaced it.</summary>
+    public int? ExamId { get; set; }
 }

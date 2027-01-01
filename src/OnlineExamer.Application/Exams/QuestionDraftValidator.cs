@@ -21,6 +21,11 @@ public static class QuestionDraftValidator
             errors.Add("Адресът на снимката трябва да започва с https://.");
         }
 
+        if (draft.Type == QuestionType.Open)
+        {
+            errors.AddRange(ValidateOpen(draft));
+        }
+
         if (draft.Type is not (QuestionType.SingleChoice or QuestionType.MultipleChoice))
         {
             return errors;
@@ -54,8 +59,29 @@ public static class QuestionDraftValidator
         return errors;
     }
 
+    private static IEnumerable<string> ValidateOpen(QuestionDraft draft)
+    {
+        var hasAnswer = !string.IsNullOrWhiteSpace(draft.Solution) || !string.IsNullOrWhiteSpace(draft.SolutionImageUrl)
+            || AnswerKey.Parse(draft.AnswerKey).CanCheck;
+        if (!string.IsNullOrWhiteSpace(draft.SolutionImageUrl) && !IsWebAddress(draft.SolutionImageUrl))
+        {
+            yield return "Адресът на снимката на отговора трябва да започва с https://.";
+        }
+
+        if (draft.Points is < 0 or > Question.MaxOpenPoints || (draft.Points == 0 && hasAnswer))
+        {
+            yield return $"Точките на въпрос със свободен отговор трябва да са между 1 и {Question.MaxOpenPoints}.";
+        }
+        else if (draft.Points > 0 && !hasAnswer)
+        {
+            yield return "Въпрос със свободен отговор и точки трябва да има верен отговор.";
+        }
+    }
+
     internal static Question ToQuestion(QuestionDraft draft) => draft.Type switch
     {
+        QuestionType.Open when draft.Points > 0 => Question.Open(
+            draft.Text, draft.Points, draft.AnswerKey, draft.Solution, draft.SolutionImageUrl, draft.ImageUrl),
         QuestionType.Open => Question.Open(draft.Text, draft.ImageUrl),
         QuestionType.ReadingText => Question.ReadingText(draft.Text, draft.ImageUrl),
         _ => Question.Choice(

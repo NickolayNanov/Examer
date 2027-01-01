@@ -53,12 +53,12 @@ internal sealed class ExamCatalogService(IExamerDbContextFactory contextFactory)
         }
 
         await using var context = await contextFactory.CreateAsync(cancellationToken);
-        var scored = context.Exams
+        var questions = context.Exams
             .Where(other => other.Id == exam.Id)
-            .SelectMany(other => other.Questions)
-            .Where(question => question.Points > 0);
-        var maxScore = await scored.SumAsync(question => question.Points, cancellationToken);
-        var samples = await scored
+            .SelectMany(other => other.Questions);
+        var maxScore = await questions.SumAsync(question => question.Points, cancellationToken);
+        var samples = await questions
+            .Where(question => question.Options.Any())
             .OrderBy(question => question.Number)
             .Take(SampleCount)
             .Select(question => new SampleQuestion(

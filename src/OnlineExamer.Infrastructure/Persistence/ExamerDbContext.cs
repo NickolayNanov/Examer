@@ -17,6 +17,8 @@ public class ExamerDbContext(DbContextOptions<ExamerDbContext> options)
 
     public DbSet<AttemptAnswer> AttemptAnswers => Set<AttemptAnswer>();
 
+    public DbSet<AttemptText> AttemptTexts => Set<AttemptText>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);

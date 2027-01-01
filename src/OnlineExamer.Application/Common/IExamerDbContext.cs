@@ -14,6 +14,8 @@ public interface IExamerDbContext : IAsyncDisposable
 
     DbSet<AttemptAnswer> AttemptAnswers { get; }
 
+    DbSet<AttemptText> AttemptTexts { get; }
+
     DatabaseFacade Database { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);

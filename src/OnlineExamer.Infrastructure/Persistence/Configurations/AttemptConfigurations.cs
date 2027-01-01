@@ -18,6 +18,16 @@ internal sealed class AttemptConfiguration : IEntityTypeConfiguration<Attempt>
     }
 }
 
+internal sealed class AttemptTextConfiguration : IEntityTypeConfiguration<AttemptText>
+{
+    public void Configure(EntityTypeBuilder<AttemptText> builder)
+    {
+        builder.HasKey(text => new { text.AttemptId, text.QuestionId });
+        builder.HasOne<Attempt>().WithMany(attempt => attempt.Texts).HasForeignKey(text => text.AttemptId);
+        builder.HasOne<Question>().WithMany().HasForeignKey(text => text.QuestionId);
+    }
+}
+
 internal sealed class AttemptAnswerConfiguration : IEntityTypeConfiguration<AttemptAnswer>
 {
     public void Configure(EntityTypeBuilder<AttemptAnswer> builder)

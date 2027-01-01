@@ -56,6 +56,31 @@ public class QuestionScoringTests
         Assert.Throws<InvalidOperationException>(() => attempt.Submit(exam, Now));
     }
 
+    [Fact]
+    public void Written_answers_count_when_the_site_or_the_student_has_given_the_points()
+    {
+        var exam = new Exam(new Subject("Математика", "math"), 2020, "", Now);
+        exam.AddQuestion(WithIds(Question.Open("2 + 2?", 2, "4", "4"), 1));
+        exam.AddQuestion(WithIds(Question.Open("Защо?", 5, null, "Защото."), 2));
+        exam.AddQuestion(WithIds(Question.Open("Защо не?", 3, null, "Защото не."), 3));
+        var attempt = new Attempt("student", 1, Now);
+        attempt.Texts.Add(new AttemptText(1, questionId: 1, ["4"]));
+        attempt.Texts.Add(new AttemptText(1, questionId: 2, ["Така"]));
+
+        Assert.Throws<InvalidOperationException>(() => attempt.Assess(exam.Questions[1], 4));
+        attempt.Submit(exam, Now);
+        Assert.Equal((2, 5), (attempt.Score, attempt.MaxScore)); // The second one waits, the third one is empty.
+
+        attempt.Assess(exam.Questions[1], 4);
+        Assert.Equal((6, 10), (attempt.Score, attempt.MaxScore));
+        attempt.Assess(exam.Questions[1], 1);
+        attempt.Assess(exam.Questions[0], 1);
+        Assert.Equal((2, 10), (attempt.Score, attempt.MaxScore));
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => attempt.Assess(exam.Questions[1], 6));
+        Assert.Throws<InvalidOperationException>(() => attempt.Assess(exam.Questions[2], 1));
+    }
+
     [Theory]
     [InlineData(QuestionType.SingleChoice, true, true)]
     [InlineData(QuestionType.SingleChoice, false, false)]

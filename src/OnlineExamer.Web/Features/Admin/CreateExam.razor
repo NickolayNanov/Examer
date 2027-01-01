@@ -89,7 +89,8 @@
     {
         QuestionType.SingleChoice => $"Един верен отговор, {Plural.Points(question.Points)}",
         QuestionType.MultipleChoice => $"Няколко верни отговора, {Plural.Points(question.Points)}",
-        QuestionType.Open => "Свободен отговор",
+        QuestionType.Open when question.Points > 0 => $"Свободен отговор, {Plural.Points(question.Points)}",
+        QuestionType.Open => "Свободен отговор на лист",
         _ => "Текст за четене",
     };
 

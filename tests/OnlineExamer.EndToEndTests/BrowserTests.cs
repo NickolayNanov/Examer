@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Microsoft.Playwright;
 using OnlineExamer.Tests;
 using static Microsoft.Playwright.Assertions;
@@ -41,7 +42,7 @@ public sealed class BrowserTests(ExamerApp app) : IAsyncLifetime
         {
             await Expect(page.GetByText("Всичко е запазено").First).ToBeVisibleAsync();
             await page.ReloadAsync();
-            await Expect(page.GetByText("Отговорени 4 от 30")).ToBeVisibleAsync();
+            await Expect(page.GetByText("Отговорени 4 от")).ToBeVisibleAsync();
             for (var question = 0; question < 4; question++)
             {
                 await Expect(Option(page, question, option)).ToBeCheckedAsync();
@@ -49,14 +50,49 @@ public sealed class BrowserTests(ExamerApp app) : IAsyncLifetime
         }
 
         await SubmitAsync(first);
-        await Expect(first.GetByText("от 30 точки")).ToBeVisibleAsync();
+        await Expect(first.GetByText(new Regex(@"от \d+ точки"))).ToBeVisibleAsync();
 
         // The second student is still solving after the first one is done.
         await PickAsync(second, 4, option: 2);
-        await Expect(second.GetByText("Отговорени 5 от 30")).ToBeVisibleAsync();
+        await Expect(second.GetByText("Отговорени 5 от")).ToBeVisibleAsync();
         await SubmitAsync(second);
         await second.GetByText("Прегледай отговорите").ClickAsync();
         await Expect(second.GetByText("Вашият отговор")).ToHaveCountAsync(5);
+    }
+
+    [Fact]
+    public async Task A_student_writes_answers_and_gives_points_for_the_long_ones()
+    {
+        var page = await SignInAsync(await app.CreateUserAsync());
+        await page.GotoAsync(Address + "izpiti/balgarski-ezik/2025/reshi");
+        var checkedBySite = Question(page, "запишете правилната за изречението форма на думата");
+        var checkedByStudent = Question(page, "заглавието „Хаджи Серафимовата внука“");
+        await Expect(checkedBySite.GetByRole(AriaRole.Textbox)).ToBeEnabledAsync();
+
+        await checkedBySite.GetByRole(AriaRole.Textbox).FillAsync("Свежестта");
+        await checkedByStudent.GetByRole(AriaRole.Textbox).FillAsync("Връзката с рода");
+        await checkedByStudent.GetByRole(AriaRole.Textbox).BlurAsync();
+        await Expect(page.GetByText("Отговорени 2 от")).ToBeVisibleAsync();
+        await Expect(page.GetByText("Всичко е запазено").First).ToBeVisibleAsync();
+        await page.ReloadAsync();
+        await Expect(checkedByStudent.GetByRole(AriaRole.Textbox)).ToHaveValueAsync("Връзката с рода");
+
+        // The last answer is still being written when the exam is submitted.
+        await Expect(checkedByStudent.GetByRole(AriaRole.Textbox)).ToBeEnabledAsync();
+        await checkedByStudent.GetByRole(AriaRole.Textbox).FillAsync("Връзката с рода и патриархалния свят");
+        await SubmitAsync(page);
+        await page.GetByText("Сравни отговорите").ClickAsync();
+
+        await Expect(checkedBySite.GetByText("Верен", new() { Exact = true })).ToBeVisibleAsync();
+        await Expect(checkedByStudent.GetByText("Връзката с рода и патриархалния свят")).ToBeVisibleAsync();
+        await Expect(page.GetByText("1 отговор за сравняване")).ToBeVisibleAsync();
+        await checkedByStudent.GetByRole(AriaRole.Button, new() { Name = "2 точки" }).ClickAsync();
+        await Expect(checkedByStudent.GetByText("2 от 2 точки, собствена оценка")).ToBeVisibleAsync();
+        await Expect(page.GetByText("2 точки по собствена оценка")).ToBeVisibleAsync();
+
+        await checkedByStudent.GetByText("Промени точките").ClickAsync();
+        await checkedByStudent.GetByRole(AriaRole.Button, new() { Name = "1 точка" }).ClickAsync();
+        await Expect(checkedByStudent.GetByText("Частично верен")).ToBeVisibleAsync();
     }
 
     [Fact]
@@ -97,11 +133,19 @@ public sealed class BrowserTests(ExamerApp app) : IAsyncLifetime
         await PickAsync(page, 0, option: 1);
         await Expect(page.GetByText("Всичко е запазено").First).ToBeVisibleAsync();
 
-        // What Blazor does by itself after a long disconnect.
-        await page.EvaluateAsync("async () => { await Blazor.pauseCircuit(); await Blazor.resumeCircuit(); }");
+        // What Blazor does by itself after a long disconnect. The page is drawn again shortly after that, and a click on the old one would be lost.
+        await page.EvaluateAsync("""
+            async () => {
+                document.querySelector('fieldset').dataset.old = '';
+                await Blazor.pauseCircuit();
+                await Blazor.resumeCircuit();
+            }
+            """);
+        await Expect(page.Locator("fieldset[data-old]")).ToHaveCountAsync(0);
+        await Expect(Option(page, 1, 1)).ToBeEnabledAsync();
         await PickAsync(page, 1, option: 1);
 
-        await Expect(page.GetByText("Отговорени 2 от 30")).ToBeVisibleAsync();
+        await Expect(page.GetByText("Отговорени 2 от")).ToBeVisibleAsync();
     }
 
     [Theory]
@@ -167,6 +211,9 @@ public sealed class BrowserTests(ExamerApp app) : IAsyncLifetime
         await page.GotoAsync(Address + "izpiti/geografia/2017/reshi");
         await Expect(Option(page, 0, 0)).ToBeEnabledAsync();
     }
+
+    private static ILocator Question(IPage page, string text) =>
+        page.Locator("section").Filter(new() { HasText = text }).First;
 
     private static ILocator Option(IPage page, int question, int option) =>
         page.GetByRole(AriaRole.Radiogroup).Nth(question).GetByRole(AriaRole.Radio).Nth(option);

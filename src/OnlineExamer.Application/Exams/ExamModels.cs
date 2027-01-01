@@ -19,7 +19,8 @@ public sealed record SampleQuestion(int Id, string Text, string? ImageUrl, IRead
 public sealed record ExamDraft(int SubjectId, int Year, IReadOnlyList<QuestionDraft> Questions);
 
 public sealed record QuestionDraft(
-    QuestionType Type, string Text, int Points, IReadOnlyList<OptionDraft> Options, string? ImageUrl = null);
+    QuestionType Type, string Text, int Points, IReadOnlyList<OptionDraft> Options, string? ImageUrl = null,
+    string? AnswerKey = null, string? Solution = null, string? SolutionImageUrl = null);
 
 public sealed record OptionDraft(string Text, bool IsCorrect);
 

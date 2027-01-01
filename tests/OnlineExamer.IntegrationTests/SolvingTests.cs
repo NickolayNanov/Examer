@@ -51,10 +51,21 @@ public class SolvingTests(ExamerApp app)
             Assert.True((await SaveAsync(student, attempt.Id, question.Id, [.. correct[question.Id]])).Succeeded);
         }
 
+        var open = attempt.Questions.Where(question => question.Boxes.Count > 0).ToList();
+        foreach (var question in open)
+        {
+            Assert.True((await SaveTextAsync(student, attempt.Id, question.Id, [.. question.Boxes.Select(_ => "отговор")])).Succeeded);
+        }
+
         await SubmitAsync(student, attempt.Id);
+        foreach (var question in open)
+        {
+            Assert.True((await AssessAsync(student, attempt.Id, question.Id, question.Points)).Succeeded);
+        }
 
         var summary = (await ResultAsync(student, attempt.Id))!.Attempt;
-        Assert.Equal((30, 30, 100), (summary.Score, summary.MaxScore, summary.Percentage));
+        var points = 30 + open.Sum(question => question.Points);
+        Assert.Equal((points, points, 100), (summary.Score, summary.MaxScore, summary.Percentage));
     }
 
     [Fact]
@@ -115,6 +126,57 @@ public class SolvingTests(ExamerApp app)
         Assert.False((await SaveAsync(student, attempt.Id, first.Id, first.Options[0].Id, first.Options[1].Id)).Succeeded);
         Assert.False((await SaveAsync(student, attempt.Id, 999_999, first.Options[0].Id)).Succeeded);
     }
+
+    [Fact]
+    public async Task Written_answers_are_checked_by_the_site_or_by_the_student()
+    {
+        var student = await app.CreateUserAsync();
+        var other = await app.CreateUserAsync();
+        var attempt = await StartAsync(student, "balgarski-ezik", "2025");
+        var checkedBySite = attempt.Questions.First(question => question.Boxes is [{ IsShort: true }]);
+        var inParts = attempt.Questions.First(question => question.Boxes is [{ Label: "А", IsShort: true }, _, ..]);
+        var checkedByStudent = attempt.Questions.First(question => question.Boxes is [{ IsShort: false }]);
+
+        Assert.False((await SaveTextAsync(other, attempt.Id, checkedBySite.Id, "свежестта")).Succeeded);
+        Assert.False((await SaveTextAsync(student, attempt.Id, checkedBySite.Id, "свежестта", "още")).Succeeded);
+        Assert.False((await SaveTextAsync(student, attempt.Id, attempt.Questions.First(question => question.Options.Count > 0).Id, "А")).Succeeded);
+        Assert.True((await SaveTextAsync(student, attempt.Id, checkedBySite.Id, "нещо друго")).Succeeded);
+        Assert.True((await SaveTextAsync(student, attempt.Id, checkedBySite.Id, " Свежестта\0")).Succeeded);
+        Assert.True((await SaveTextAsync(student, attempt.Id, inParts.Id, ["грешка", .. inParts.Boxes.Skip(1).Select(_ => "")])).Succeeded);
+        Assert.True((await SaveTextAsync(student, attempt.Id, checkedByStudent.Id, "Моят отговор")).Succeeded);
+
+        var resumed = await StartAsync(student, "balgarski-ezik", "2025");
+        Assert.Equal("Свежестта", resumed.Questions.Single(question => question.Id == checkedBySite.Id).Boxes[0].Text);
+        Assert.False((await AssessAsync(student, attempt.Id, checkedByStudent.Id, 1)).Succeeded);
+        Assert.True((await SubmitAsync(student, attempt.Id)).Succeeded);
+        Assert.False((await SaveTextAsync(student, attempt.Id, checkedBySite.Id, "свежестта")).Succeeded);
+
+        var review = (await ReviewAsync(student, attempt.Id))!;
+        Assert.Equal((checkedBySite.Points, 1), (review.Attempt.Score, review.Attempt.WaitingCount));
+        Assert.Equal(QuestionOutcome.Correct, Outcome(review, checkedBySite.Id));
+        Assert.Equal(QuestionOutcome.Wrong, Outcome(review, inParts.Id));
+        Assert.Equal(QuestionOutcome.Waiting, Outcome(review, checkedByStudent.Id));
+        Assert.All(review.Questions.Where(question => question.Written is not null), question =>
+            Assert.True(question.Written!.Solution is not null || question.Written.SolutionImageUrl is not null));
+
+        Assert.False((await AssessAsync(other, attempt.Id, checkedByStudent.Id, 1)).Succeeded);
+        Assert.False((await AssessAsync(student, attempt.Id, checkedByStudent.Id, checkedByStudent.Points + 1)).Succeeded);
+        await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => AssessAsync(student, attempt.Id, checkedByStudent.Id, 1)));
+
+        var result = (await ResultAsync(student, attempt.Id))!.Attempt;
+        Assert.Equal(
+            (checkedBySite.Points + 1, review.Attempt.MaxScore + checkedByStudent.Points, 0, 1),
+            (result.Score, result.MaxScore, result.WaitingCount, result.SelfAssessedPoints));
+    }
+
+    private static QuestionOutcome Outcome(AttemptReview review, int questionId) =>
+        review.Questions.Single(question => question.Id == questionId).Outcome;
+
+    private Task<Result> SaveTextAsync(TestUser user, int attemptId, int questionId, params string[] parts) =>
+        app.AsAsync<IAttemptService, Result>(user, service => service.SaveTextAsync(attemptId, questionId, parts, Cancellation));
+
+    private Task<Result> AssessAsync(TestUser user, int attemptId, int questionId, int points) =>
+        app.AsAsync<IAttemptService, Result>(user, service => service.AssessAsync(attemptId, questionId, points, Cancellation));
 
     private async Task<OpenAttempt> StartAsync(TestUser user, string subject = "geografia", string exam = "2018") =>
         (await app.AsAsync<IAttemptService, OpenAttempt?>(user, service => service.StartOrResumeAsync(subject, exam, Cancellation)))!;

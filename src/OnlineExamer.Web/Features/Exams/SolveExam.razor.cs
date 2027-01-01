@@ -9,6 +9,7 @@ public sealed partial class SolveExam(
     IAttemptService attempts, NavigationManager navigation, ILogger<SolveExam> logger)
 {
     private readonly Dictionary<int, HashSet<int>> selected = [];
+    private readonly Dictionary<int, string[]> written = [];
     private readonly HashSet<int> unsaved = [];
 
     /// <summary>Saves run one at a time, so a slow earlier save can't overwrite a later one.</summary>
@@ -28,9 +29,9 @@ public sealed partial class SolveExam(
     /// </summary>
     [PersistentState(RestoreBehavior = RestoreBehavior.SkipLastSnapshot)] public OpenAttempt? Attempt { get; set; }
 
-    private int ChoiceCount => Attempt!.Questions.Count(question => question.Options.Count > 0);
+    private int AnswerableCount => Attempt!.Questions.Count(question => question.Options.Count > 0 || question.Boxes.Count > 0);
 
-    private int AnsweredCount => selected.Values.Count(options => options.Count > 0);
+    private int AnsweredCount => Attempt!.Questions.Count(IsAnswered);
 
     private string SaveStatus => saveError is not null ? "Незапазени отговори"
         : unsaved.Count > 0 ? "Запазване..."
@@ -49,19 +50,23 @@ public sealed partial class SolveExam(
         foreach (var question in Attempt.Questions)
         {
             selected[question.Id] = [.. question.SelectedOptionIds];
+            written[question.Id] = [.. question.Boxes.Select(box => box.Text)];
         }
     }
 
     private static string Anchor(OpenQuestion question) => $"question-{question.Id}";
 
+    private bool IsAnswered(OpenQuestion question) =>
+        selected[question.Id].Count > 0 || written[question.Id].Any(text => !string.IsNullOrWhiteSpace(text));
+
     private bool IsSelected(OpenQuestion question, OpenOption option) => selected[question.Id].Contains(option.Id);
 
-    private string NavigatorClass(OpenQuestion question) => selected[question.Id].Count > 0
+    private string NavigatorClass(OpenQuestion question) => IsAnswered(question)
         ? "bg-brand-600 text-white"
         : "bg-slate-100 text-slate-700 hover:bg-slate-200";
 
     private string NavigatorLabel(OpenQuestion question) =>
-        $"Въпрос {question.Number}{(selected[question.Id].Count > 0 ? ", отговорен" : "")}";
+        $"Въпрос {question.Number}{(IsAnswered(question) ? ", отговорен" : "")}";
 
     private async Task PickAsync(OpenQuestion question, OpenOption option, bool isPicked)
     {
@@ -80,6 +85,11 @@ public sealed partial class SolveExam(
             options.Remove(option.Id);
         }
 
+        await SaveAsync(question);
+    }
+
+    private async Task SaveAsync(OpenQuestion question)
+    {
         unsaved.Add(question.Id);
         await SaveAsync();
     }
@@ -94,15 +104,18 @@ public sealed partial class SolveExam(
             {
                 var questionId = unsaved.First();
                 var options = selected[questionId].ToArray();
-                var result = await attempts.SaveAnswerAsync(Attempt!.Id, questionId, options);
+                var texts = written[questionId].ToArray();
+                var result = texts.Length > 0
+                    ? await attempts.SaveTextAsync(Attempt!.Id, questionId, texts)
+                    : await attempts.SaveAnswerAsync(Attempt!.Id, questionId, options);
                 if (!result.Succeeded)
                 {
                     saveError = result.Error;
                     return false;
                 }
 
-                // The student may have picked something else during the save. Then it goes around again.
-                if (selected[questionId].SetEquals(options))
+                // The student may have changed the answer during the save. Then it goes around again.
+                if (selected[questionId].SetEquals(options) && written[questionId].SequenceEqual(texts))
                 {
                     unsaved.Remove(questionId);
                 }
@@ -114,7 +127,7 @@ public sealed partial class SolveExam(
         catch (Exception exception) when (exception is not UnauthorizedAccessException)
         {
             logger.LogError(exception, "An answer could not be saved for attempt {AttemptId}.", Attempt!.Id);
-            saveError = "Отговорът не беше запазен. Ще опитаме отново при следващия избор или при предаване.";
+            saveError = "Отговорът не беше запазен. Ще опитаме отново при следващия отговор или при предаване.";
             return false;
         }
         finally

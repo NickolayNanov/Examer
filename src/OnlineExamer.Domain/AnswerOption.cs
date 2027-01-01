@@ -24,4 +24,6 @@ public class AnswerOption
     public string Text { get; private set; } = "";
 
     public bool IsCorrect { get; private set; }
+
+    internal void CopyFrom(AnswerOption newer) => (Text, IsCorrect) = (newer.Text, newer.IsCorrect);
 }

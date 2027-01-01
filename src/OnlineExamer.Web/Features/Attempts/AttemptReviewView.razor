@@ -1,7 +1,7 @@
 <section class="card mb-6 flex flex-wrap items-center justify-between gap-6 p-6">
     <ScoreSummary Attempt="Review.Attempt" />
     <dl class="flex flex-wrap gap-6 text-sm">
-        @foreach (var (outcome, label) in Shown)
+        @foreach (var (outcome, label) in Shown.Where(shown => shown.Key is not (QuestionOutcome.Partial or QuestionOutcome.Waiting) || Review.Questions.Any(question => question.Outcome == shown.Key)))
         {
             <div>
                 <dt class="text-slate-600">@label</dt>
@@ -11,7 +11,7 @@
     </dl>
 </section>
 
-@if (Review.Questions.All(question => question.Outcome is QuestionOutcome.Correct or QuestionOutcome.NotScored))
+@if (Review.Questions.All(question => question.Outcome is QuestionOutcome.Correct or QuestionOutcome.NotScored) && Review.Attempt.Score > 0)
 {
     <div class="mb-6"><Alert Kind="AlertKind.Success">Нямате нито една грешка. Поздравления!</Alert></div>
 }
@@ -43,6 +43,10 @@
                         }
                     </ul>
                 }
+                @if (question.Written is { } written)
+                {
+                    <WrittenReview Question="question" Written="written" AssessForm="@AssessForm" />
+                }
             </ChildContent>
         </QuestionCard>
     }
@@ -52,17 +56,24 @@
     private static readonly Dictionary<QuestionOutcome, string> Shown = new()
     {
         [QuestionOutcome.Correct] = "Верни",
+        [QuestionOutcome.Partial] = "Частично верни",
         [QuestionOutcome.Wrong] = "Грешни",
         [QuestionOutcome.Unanswered] = "Без отговор",
+        [QuestionOutcome.Waiting] = "За сравняване",
     };
 
     [Parameter, EditorRequired] public AttemptReview Review { get; set; } = null!;
 
+    /// <summary>The id of the form that gives points for written answers. Null for someone who only reads the review.</summary>
+    [Parameter] public string? AssessForm { get; set; }
+
     private static string? BadgeText(QuestionOutcome outcome) => outcome switch
     {
         QuestionOutcome.Correct => "Верен",
+        QuestionOutcome.Partial => "Частично верен",
         QuestionOutcome.Wrong => "Грешен",
         QuestionOutcome.Unanswered => "Без отговор",
+        QuestionOutcome.Waiting => "Сравнете",
         _ => null,
     };
 

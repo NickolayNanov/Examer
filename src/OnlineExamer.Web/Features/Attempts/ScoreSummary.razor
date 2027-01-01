@@ -1,6 +1,16 @@
 <div class="flex items-center gap-4">
     <span class="flex shrink-0 items-center justify-center rounded-full font-bold @Color @(Large ? "size-28 text-3xl" : "size-16 text-base")">@Attempt.Percentage%</span>
-    <span class="@(Large ? "text-xl" : "text-sm") text-slate-700"><strong>@Attempt.Score</strong> от @Plural.Points(Attempt.MaxScore)</span>
+    <div class="text-left">
+        <p class="@(Large ? "text-xl" : "text-sm") text-slate-700"><strong>@Attempt.Score</strong> от @Plural.Points(Attempt.MaxScore)</p>
+        @if (Attempt.SelfAssessedPoints > 0)
+        {
+            <p class="mt-1 text-xs text-slate-600">@Plural.Points(Attempt.SelfAssessedPoints) по собствена оценка</p>
+        }
+        @if (Attempt.WaitingCount > 0)
+        {
+            <p class="mt-1 text-xs font-medium text-amber-800">@Plural.Answers(Attempt.WaitingCount) за сравняване</p>
+        }
+    </div>
 </div>
 
 @code {

@@ -8,8 +8,9 @@ namespace OnlineExamer.Infrastructure.Excel;
 
 /// <summary>
 /// Reads the first sheet. Row 1 holds headings. The columns are: question, answers 1 to 4, correct answer (for several,
-/// "1, 3"), points, single answer (1 or 0), open answer (not used) and image address. A row with no answers is a reading
-/// text when it starts with "ТЕКСТ", otherwise an open question.
+/// "1, 3"), points, single answer (1 or 0), open answer (not used), image address, official answer and its image address.
+/// A row with no answers is a reading text when it starts with "ТЕКСТ", otherwise an open question. Its correct answer is
+/// written in the format of <see cref="AnswerKey"/>.
 /// </summary>
 internal sealed partial class ExamWorkbookReader : IExamWorkbookReader
 {
@@ -20,6 +21,8 @@ internal sealed partial class ExamWorkbookReader : IExamWorkbookReader
     private const int PointsColumn = 7;
     private const int SingleAnswerColumn = 8;
     private const int ImageColumn = 10;
+    private const int SolutionColumn = 11;
+    private const int SolutionImageColumn = 12;
     private const int MaxRows = 500;
     private const int MaxErrors = 20;
 
@@ -84,7 +87,20 @@ internal sealed partial class ExamWorkbookReader : IExamWorkbookReader
         if (answers.All(answer => answer.Length == 0))
         {
             var type = text.StartsWith("ТЕКСТ", StringComparison.Ordinal) ? QuestionType.ReadingText : QuestionType.Open;
-            return new QuestionDraft(type, text, 0, [], image);
+            if (type == QuestionType.ReadingText)
+            {
+                return new QuestionDraft(type, text, 0, [], image);
+            }
+
+            var openPoints = 0;
+            if (Text(row.Cell(PointsColumn)) is { Length: > 0 } value && !TryNumber(value, out openPoints))
+            {
+                errors = ["Точките трябва да са цяло число."];
+            }
+
+            return new QuestionDraft(
+                type, text, openPoints, [], image,
+                Text(row.Cell(CorrectColumn)), Text(row.Cell(SolutionColumn)), Text(row.Cell(SolutionImageColumn)));
         }
 
         var problems = new List<string>();

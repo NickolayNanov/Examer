@@ -17,9 +17,13 @@ else
             @foreach (var question in Attempt.Questions)
             {
                 <QuestionCard @key="question.Id" Id="@Anchor(question)" Number="question.Number" Text="@question.Text" ImageUrl="@question.ImageUrl">
-                    @if (question.Type == QuestionType.Open)
+                    @if (question.Boxes.Count > 0)
                     {
-                        <p class="mt-4 rounded-lg bg-slate-50 px-4 py-3 text-sm text-slate-600">Въпрос със свободен отговор. Запишете отговора си на лист. Не носи точки тук.</p>
+                        <TextAnswer Id="@Anchor(question)" Boxes="question.Boxes" Texts="written[question.Id]" OnChange="() => SaveAsync(question)" />
+                    }
+                    else if (question.Type == QuestionType.Open)
+                    {
+                        <p class="mt-4 rounded-lg bg-slate-50 px-4 py-3 text-sm text-slate-600">Напишете отговора си на лист. Тук тази задача не носи точки.</p>
                     }
                     else if (question.Options.Count > 0)
                     {
@@ -50,8 +54,8 @@ else
 
         <aside class="hidden lg:block">
             <div class="card sticky top-6 p-5">
-                <p class="font-semibold">Отговорени @AnsweredCount от @ChoiceCount</p>
-                <progress max="@ChoiceCount" value="@AnsweredCount" aria-label="Напредък" class="progress mt-3"></progress>
+                <p class="font-semibold">Отговорени @AnsweredCount от @AnswerableCount</p>
+                <progress max="@AnswerableCount" value="@AnsweredCount" aria-label="Напредък" class="progress mt-3"></progress>
                 <nav aria-label="Въпроси" class="mt-4 grid grid-cols-6 gap-1.5">
                     @foreach (var question in Attempt.Questions.Where(question => question.Number is not null))
                     {
@@ -66,7 +70,7 @@ else
     </div>
 
     <div class="fixed inset-x-0 bottom-0 z-10 flex items-center justify-between gap-3 border-t border-slate-200 bg-white px-4 py-3 lg:hidden">
-        <p class="text-sm"><strong>@AnsweredCount</strong> от @ChoiceCount<span class="ml-2 text-xs text-slate-600">@SaveStatus</span></p>
+        <p class="text-sm"><strong>@AnsweredCount</strong> от @AnswerableCount<span class="ml-2 text-xs text-slate-600">@SaveStatus</span></p>
         <Button Disabled="submitting" OnClick="() => confirming = true">Предай</Button>
     </div>
 
@@ -78,9 +82,9 @@ else
     }
 
     <ConfirmDialog @bind-Open="confirming" Title="Предаване на изпита" ConfirmText="Предай" Variant="ButtonVariant.Primary" OnConfirm="SubmitAsync">
-        @if (AnsweredCount < ChoiceCount)
+        @if (AnsweredCount < AnswerableCount)
         {
-            <p>Имате <strong>@(ChoiceCount - AnsweredCount)</strong> въпроса без отговор. След предаване не можете да променяте отговорите си.</p>
+            <p>Имате <strong>@(AnswerableCount - AnsweredCount)</strong> въпроса без отговор. След предаване не можете да променяте отговорите си.</p>
         }
         else
         {

@@ -35,6 +35,8 @@ internal sealed class SeededExamConfiguration : IEntityTypeConfiguration<SeededE
         builder.ToTable("seeded_exams");
         builder.HasKey(seeded => seeded.FileName);
         builder.Property(seeded => seeded.FileName).HasMaxLength(200);
+        builder.Property(seeded => seeded.ContentHash).HasMaxLength(64);
+        builder.HasOne<Exam>().WithMany().HasForeignKey(seeded => seeded.ExamId).OnDelete(DeleteBehavior.SetNull);
     }
 }
 
@@ -43,9 +45,11 @@ internal sealed class QuestionConfiguration : IEntityTypeConfiguration<Question>
     public void Configure(EntityTypeBuilder<Question> builder)
     {
         builder.ToTable("questions");
-        builder.Ignore(question => question.IsScored);
+        builder.Ignore(question => question.IsChoice);
+        builder.Ignore(question => question.IsText);
         builder.Property(question => question.Type).HasConversion<string>().HasMaxLength(20);
         builder.Property(question => question.ImageUrl).HasMaxLength(Question.ImageUrlMaxLength);
+        builder.Property(question => question.SolutionImageUrl).HasMaxLength(Question.ImageUrlMaxLength);
         builder.HasIndex(question => new { question.ExamId, question.Number }).IsUnique();
         builder.HasOne<Exam>().WithMany(exam => exam.Questions).HasForeignKey(question => question.ExamId);
     }

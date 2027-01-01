@@ -16,13 +16,23 @@ public sealed class QuestionFormModel
 
     public string? ImageUrl { get; set; }
 
+    public string? AnswerKey { get; set; }
+
+    public string? Solution { get; set; }
+
+    public string? SolutionImageUrl { get; set; }
+
     public List<OptionFormModel> Options { get; init; } = [.. Enumerable.Range(0, OptionCount).Select(_ => new OptionFormModel())];
 
     public bool HasOptions => Type is QuestionType.SingleChoice or QuestionType.MultipleChoice;
 
     public static QuestionFormModel From(QuestionDraft draft)
     {
-        var model = new QuestionFormModel { Type = draft.Type, Text = draft.Text, Points = Math.Max(1, draft.Points), ImageUrl = draft.ImageUrl };
+        var model = new QuestionFormModel
+        {
+            Type = draft.Type, Text = draft.Text, Points = draft.Type == QuestionType.Open ? draft.Points : Math.Max(1, draft.Points), ImageUrl = draft.ImageUrl,
+            AnswerKey = draft.AnswerKey, Solution = draft.Solution, SolutionImageUrl = draft.SolutionImageUrl,
+        };
         for (var i = 0; i < draft.Options.Count; i++)
         {
             model.Options[i].Text = draft.Options[i].Text;
@@ -39,9 +49,12 @@ public sealed class QuestionFormModel
         return new QuestionDraft(
             Type,
             Text?.Trim() ?? "",
-            HasOptions ? Points : 0,
+            Type == QuestionType.ReadingText ? 0 : Points,
             HasOptions ? [.. Options.Take(last + 1).Select(option => new OptionDraft(option.Text?.Trim() ?? "", option.IsCorrect))] : [],
-            string.IsNullOrWhiteSpace(ImageUrl) ? null : ImageUrl.Trim());
+            Clean(ImageUrl),
+            Type == QuestionType.Open ? Clean(AnswerKey) : null,
+            Type == QuestionType.Open ? Clean(Solution) : null,
+            Type == QuestionType.Open ? Clean(SolutionImageUrl) : null);
     }
 
     public void SetCorrect(OptionFormModel option, bool isCorrect)
@@ -57,11 +70,15 @@ public sealed class QuestionFormModel
     public void SetType(QuestionType type)
     {
         Type = type;
+        Points = type == QuestionType.Open ? 0 : Math.Max(1, Points);
+
         if (type == QuestionType.SingleChoice && Options.Count(option => option.IsCorrect) > 1)
         {
             Options.ForEach(option => option.IsCorrect = false);
         }
     }
+
+    private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }
 
 public sealed class OptionFormModel

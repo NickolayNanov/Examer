@@ -31,10 +31,12 @@ public class Attempt
 
     public int Score { get; private set; }
 
-    /// <summary>The most points the exam gave when the attempt was submitted.</summary>
+    /// <summary>The most points the exam gives, without the written answers that still wait for the student's points.</summary>
     public int MaxScore { get; private set; }
 
     public List<AttemptAnswer> Answers { get; private set; } = [];
+
+    public List<AttemptText> Texts { get; private set; } = [];
 
     public void Submit(Exam exam, DateTime now)
     {
@@ -46,6 +48,45 @@ public class Attempt
         var selected = Answers.ToLookup(answer => answer.QuestionId, answer => answer.OptionId);
         Score = exam.Questions.Sum(question => question.Score(selected[question.Id]));
         MaxScore = exam.MaxScore;
+        foreach (var question in exam.Questions.Where(question => question.IsText))
+        {
+            if (Texts.Find(text => text.QuestionId == question.Id) is not { } text)
+            {
+                continue;
+            }
+
+            var key = question.ParseKey();
+            if (key.CanCheck)
+            {
+                text.Points = key.Score(text.Parts, question.Points);
+                Score += text.Points.Value;
+            }
+            else
+            {
+                MaxScore -= question.Points;
+            }
+        }
+
         SubmittedAt = now;
+    }
+
+    /// <summary>The student compared an answer with the official one and gives the points for it.</summary>
+    public void Assess(Question question, int points)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(points);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(points, question.Points);
+        if (SubmittedAt is null || Texts.Find(text => text.QuestionId == question.Id) is not { } text)
+        {
+            throw new InvalidOperationException("Only the written answers of a submitted attempt can be assessed.");
+        }
+
+        if (text.Points is null)
+        {
+            MaxScore += question.Points;
+        }
+
+        Score += points - (text.Points ?? 0);
+        text.Points = points;
+        text.IsSelfAssessed = true;
     }
 }

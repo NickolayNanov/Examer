@@ -15,15 +15,15 @@
             <select id="question-type" class="input" value="@Model.Type" @onchange="args => Model.SetType(Enum.Parse<QuestionType>((string)args.Value!))">
                 <option value="@QuestionType.SingleChoice">Един верен отговор</option>
                 <option value="@QuestionType.MultipleChoice">Няколко верни отговора</option>
-                <option value="@QuestionType.Open">Свободен отговор (без точки)</option>
+                <option value="@QuestionType.Open">Свободен отговор</option>
                 <option value="@QuestionType.ReadingText">Текст за четене (без точки)</option>
             </select>
         </div>
-        @if (Model.HasOptions)
+        @if (Model.Type != QuestionType.ReadingText)
         {
             <div>
                 <label for="question-points" class="label">Точки</label>
-                <input id="question-points" type="number" min="1" max="@Question.MaxPoints" class="input" @bind="Model.Points" />
+                <input id="question-points" type="number" min="@(Model.HasOptions ? 1 : 0)" max="@(Model.HasOptions ? Question.MaxPoints : Question.MaxOpenPoints)" class="input" @bind="Model.Points" />
             </div>
         }
     </div>
@@ -49,6 +49,27 @@
                 </div>
             }
         </fieldset>
+    }
+
+    @if (Model.Type == QuestionType.Open)
+    {
+        <p class="text-sm text-slate-600">За есе оставете 0 точки и без верен отговор. Учениците го пишат на лист.</p>
+        <div>
+            <label for="question-key" class="label">Приемани отговори (по желание)</label>
+            <textarea id="question-key" rows="3" class="input" aria-describedby="question-key-help" @bind="Model.AnswerKey"></textarea>
+            <p id="question-key-help" class="mt-1 text-sm text-slate-600">
+                По един ред за всяка подточка, например „А) Дунав | река Дунав“. Чертата | дели равностойни отговори, а „ ; “ няколко отговора
+                в произволен ред. Без приемани отговори ученикът сам сравнява с официалния отговор.
+            </p>
+        </div>
+        <div>
+            <label for="question-solution" class="label">Официален отговор</label>
+            <textarea id="question-solution" rows="3" class="input" @bind="Model.Solution"></textarea>
+        </div>
+        <div>
+            <label for="question-solution-image" class="label">Адрес на снимка на отговора (по желание)</label>
+            <input id="question-solution-image" type="url" class="input" placeholder="https://" @bind="Model.SolutionImageUrl" />
+        </div>
     }
 
     <div>

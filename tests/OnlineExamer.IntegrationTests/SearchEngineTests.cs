@@ -75,7 +75,7 @@ public partial class SearchEngineTests(ExamerApp app)
     {
         var preview = await app.AsAsync<IExamCatalogService, ExamPreview?>(
             null, service => service.FindPreviewAsync("geografia", "2019", Cancellation));
-        Assert.Equal((38, 30, 3), (preview!.Exam.QuestionCount, preview.MaxScore, preview.Samples.Count));
+        Assert.Equal((38, 69, 3), (preview!.Exam.QuestionCount, preview.MaxScore, preview.Samples.Count));
         Assert.All(preview.Samples, sample => Assert.Equal(4, sample.Options.Count));
         Assert.DoesNotContain(typeof(SampleQuestion).GetProperties(), property => property.Name.Contains("Correct", StringComparison.Ordinal));
     }

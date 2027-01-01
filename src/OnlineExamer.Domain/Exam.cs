@@ -41,7 +41,7 @@ public class Exam
     public List<Attempt> Attempts { get; private set; } = [];
 
     /// <summary>The points a perfect attempt gets.</summary>
-    public int MaxScore => Questions.Where(question => question.IsScored).Sum(question => question.Points);
+    public int MaxScore => Questions.Sum(question => question.Points);
 
     /// <summary>The year and edition for people, such as "2019 г., август".</summary>
     public static string Label(int year, string edition) => edition.Length == 0 ? $"{year} г." : $"{year} г., {edition}";
@@ -53,5 +53,50 @@ public class Exam
     {
         question.Number = Questions.Count + 1;
         Questions.Add(question);
+    }
+
+    /// <summary>
+    /// Brings the exam up to date with a newer version of its file and keeps the answers that students gave. It does
+    /// nothing and returns false when the multiple-choice questions are not the same ones.
+    /// </summary>
+    /// <param name="hasTexts">Students already wrote answers, so no open question may go away.</param>
+    public bool TryUpdate(Exam newer, bool hasTexts)
+    {
+        var old = Questions.OrderBy(question => question.Number).ToList();
+        var oldChoices = old.Where(question => question.IsChoice).ToList();
+        var newChoices = newer.Questions.Where(question => question.IsChoice).ToList();
+        var sameLayout = old.Select(question => question.Type).SequenceEqual(newer.Questions.Select(question => question.Type));
+        if (oldChoices.Count != newChoices.Count
+            || !oldChoices.Zip(newChoices).All(pair => pair.First.FitsAnswersOf(pair.Second))
+            || (!sameLayout && hasTexts))
+        {
+            return false;
+        }
+
+        if (sameLayout)
+        {
+            foreach (var (question, other) in old.Zip(newer.Questions))
+            {
+                question.CopyFrom(other);
+            }
+
+            return true;
+        }
+
+        var choices = new Queue<Question>(oldChoices);
+        Questions.Clear();
+        foreach (var other in newer.Questions.ToList())
+        {
+            var question = other;
+            if (other.IsChoice)
+            {
+                question = choices.Dequeue();
+                question.CopyFrom(other);
+            }
+
+            AddQuestion(question);
+        }
+
+        return true;
     }
 }
