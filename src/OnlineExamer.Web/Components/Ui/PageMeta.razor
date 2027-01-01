@@ -1,0 +1,75 @@
+@* What search engines and link previews read. Only for pages without @rendermode, because the page head is static. *@
+@using System.Text.Json
+@inject IConfiguration Configuration
+@inject NavigationManager Navigation
+
+<HeadContent>
+    @if (NoIndex)
+    {
+        <meta name="robots" content="noindex" />
+    }
+    else
+    {
+        <meta name="description" content="@Description" />
+        <link rel="canonical" href="@address" />
+        <meta property="og:site_name" content="Матурник" />
+        <meta property="og:locale" content="bg_BG" />
+        <meta property="og:type" content="website" />
+        <meta property="og:url" content="@address" />
+        <meta property="og:title" content="@Title" />
+        <meta property="og:description" content="@Description" />
+        <meta property="og:image" content="@($"{site}/og-image.png")" />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta name="twitter:card" content="summary_large_image" />
+        @((MarkupString)structuredData)
+    }
+</HeadContent>
+
+@code {
+    private string site = "";
+    private string address = "";
+    private string structuredData = "";
+
+    [Parameter] public string Title { get; set; } = "";
+
+    [Parameter] public string Description { get; set; } = "";
+
+    /// <summary>The one address of this page, such as "/izpiti/geografia". Other spellings of it point here.</summary>
+    [Parameter] public string Path { get; set; } = "/";
+
+    /// <summary>The pages above this one and the page itself, for the path that Google shows in a result.</summary>
+    [Parameter] public IReadOnlyList<(string Name, string Path)> Breadcrumbs { get; set; } = [];
+
+    [Parameter] public bool NoIndex { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        site = SiteAddress.Get(Configuration, Navigation.BaseUri);
+        address = site + Path;
+        object data = Breadcrumbs.Count == 0
+            ? new Dictionary<string, object>
+            {
+                ["@context"] = "https://schema.org",
+                ["@type"] = "WebSite",
+                ["name"] = "Матурник",
+                ["url"] = site + "/",
+                ["inLanguage"] = "bg",
+            }
+            : new Dictionary<string, object>
+            {
+                ["@context"] = "https://schema.org",
+                ["@type"] = "BreadcrumbList",
+                ["itemListElement"] = Breadcrumbs.Select((crumb, index) => new Dictionary<string, object>
+                {
+                    ["@type"] = "ListItem",
+                    ["position"] = index + 1,
+                    ["name"] = crumb.Name,
+                    ["item"] = site + crumb.Path,
+                }),
+            };
+
+        // The serializer escapes "<", so a name can't end the script element early.
+        structuredData = $"<script type=\"application/ld+json\">{JsonSerializer.Serialize(data)}</script>";
+    }
+}

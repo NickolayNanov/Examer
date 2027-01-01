@@ -127,7 +127,7 @@ public sealed class BrowserTests(ExamerApp app) : IAsyncLifetime
 
         foreach (var address in new[]
         {
-            "", "AllExams", "AllExams/geography", "AllExams/bulgarian/2018", "SolvedExams", "SchoolSubjects", "Contacts",
+            "", "izpiti", "izpiti/geografia", "izpiti/balgarski-ezik/2018", "izpiti/balgarski-ezik/2018/reshi", "SolvedExams", "kontakti",
             "Admin", "Admin/AllExams", "Admin/Users", "Admin/Create", "Admin/CreateSubject", "Admin/UploadExam",
         })
         {
@@ -164,7 +164,7 @@ public sealed class BrowserTests(ExamerApp app) : IAsyncLifetime
 
     private async Task OpenExamAsync(IPage page)
     {
-        await page.GotoAsync(Address + "AllExams/geography/2017");
+        await page.GotoAsync(Address + "izpiti/geografia/2017/reshi");
         await Expect(Option(page, 0, 0)).ToBeEnabledAsync();
     }
 

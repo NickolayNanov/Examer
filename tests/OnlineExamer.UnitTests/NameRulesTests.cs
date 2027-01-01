@@ -10,6 +10,7 @@ public class NameRulesTests
     [InlineData("Български език", "balgarski-ezik")]
     [InlineData("  Щастие & Йога 2 ", "shtastie-yoga-2")]
     [InlineData("Биологи\u0438\u0306", "biologiy")]
+    [InlineData("История и цивилизация", "istoria-i-tsivilizatsia")]
     [InlineData("***", "")]
     public void Slugs_are_latin(string name, string expected) => Assert.Equal(expected, SlugGenerator.Create(name));
 
@@ -32,7 +33,7 @@ public class NameRulesTests
     public void Other_file_names_are_refused(string fileName) => Assert.False(ExamFileName.TryParse(fileName, out _, out _));
 
     [Theory]
-    [InlineData("/AllExams/math", "/AllExams/math")]
+    [InlineData("/izpiti/matematika", "/izpiti/matematika")]
     [InlineData("/", "/")]
     [InlineData(null, "/")]
     [InlineData("", "/")]

@@ -1,8 +1,4 @@
-@page "/AllExams"
-@attribute [Authorize]
 @inject ISubjectService Subjects
-
-<PageHeader Title="Всички изпити" Description="Изберете предмет, за да видите изпитите по години." />
 
 @if (subjects.Count == 0)
 {
@@ -13,7 +9,7 @@ else
     <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         @foreach (var subject in subjects)
         {
-            <LinkCard Href="@($"AllExams/{subject.Slug}")" Title="@subject.Name" Text="@Plural.Exams(subject.ExamCount)" />
+            <LinkCard Href="@($"izpiti/{subject.Slug}")" Title="@subject.Name" Text="@Plural.Exams(subject.ExamCount)" />
         }
     </div>
 }

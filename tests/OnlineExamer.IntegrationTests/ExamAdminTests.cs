@@ -22,7 +22,7 @@ public class ExamAdminTests(ExamerApp app)
             Assert.Equal(ImportStatus.ExamExists, again.Status);
         }
 
-        var seeded = (await ListAsync(admin)).Where(exam => exam.SubjectSlug is "geography" or "bulgarian").ToList();
+        var seeded = (await ListAsync(admin)).Where(exam => exam.SubjectSlug is "geografia" or "balgarski-ezik").ToList();
         Assert.Equal(12, seeded.Count);
         Assert.Equal(12, seeded.Select(exam => (exam.SubjectSlug, exam.Year)).Distinct().Count());
         Assert.All(seeded, exam => Assert.Equal(30, exam.QuestionCount));
@@ -33,12 +33,12 @@ public class ExamAdminTests(ExamerApp app)
     {
         var admin = await app.CreateUserAsync(isAdmin: true);
         var student = await app.CreateUserAsync();
-        var attempt = await StartAsync(student, "geography", 2014);
+        var attempt = await StartAsync(student, "geografia", 2014);
 
         var result = await ImportAsync(admin, SeedFiles.Single(file => file.EndsWith("География_2014.xlsx", StringComparison.Ordinal)), replace: true);
 
         Assert.Equal((ImportStatus.Imported, 30), (result.Status, result.QuestionCount));
-        Assert.NotEqual(attempt!.Id, (await StartAsync(student, "geography", 2014))!.Id);
+        Assert.NotEqual(attempt!.Id, (await StartAsync(student, "geografia", 2014))!.Id);
     }
 
     [Fact]
@@ -47,7 +47,7 @@ public class ExamAdminTests(ExamerApp app)
         var admin = await app.CreateUserAsync(isAdmin: true);
         Assert.True((await app.AsAsync<ISubjectService, Result>(admin, service => service.CreateAsync("Химия", Cancellation))).Succeeded);
         Assert.False((await app.AsAsync<ISubjectService, Result>(admin, service => service.CreateAsync("химия", Cancellation))).Succeeded);
-        var subject = (await app.AsAsync<ISubjectService, SubjectSummary?>(admin, service => service.FindAsync("himiya", Cancellation)))!;
+        var subject = (await app.AsAsync<ISubjectService, SubjectSummary?>(admin, service => service.FindAsync("himia", Cancellation)))!;
 
         var draft = new ExamDraft(subject.Id, 2020,
         [
@@ -58,7 +58,7 @@ public class ExamAdminTests(ExamerApp app)
         Assert.False((await CreateAsync(admin, draft)).Succeeded);
         Assert.False((await CreateAsync(admin, draft with { Year = 3000 })).Succeeded);
 
-        var attempt = (await StartAsync(admin, "himiya", 2020))!;
+        var attempt = (await StartAsync(admin, "himia", 2020))!;
         var question = attempt.Questions[0];
         await app.AsAsync<IAttemptService, Result>(admin, service =>
             service.SaveAnswerAsync(attempt.Id, question.Id, [question.Options[0].Id, question.Options[2].Id], Cancellation));
@@ -66,7 +66,7 @@ public class ExamAdminTests(ExamerApp app)
         var result = await app.AsAsync<IAttemptService, AttemptResult?>(admin, service => service.GetResultAsync(attempt.Id, Cancellation));
         Assert.Equal((4, 4), (result!.Attempt.Score, result.Attempt.MaxScore));
 
-        var exam = (await ListAsync(admin)).Single(exam => exam.SubjectSlug == "himiya");
+        var exam = (await ListAsync(admin)).Single(exam => exam.SubjectSlug == "himia");
         Assert.True((await app.AsAsync<IExamAdminService, Result>(admin, service => service.DeleteAsync(exam.Id, Cancellation))).Succeeded);
         Assert.Null(await app.AsAsync<IAttemptService, AttemptResult?>(admin, service => service.GetResultAsync(attempt.Id, Cancellation)));
     }

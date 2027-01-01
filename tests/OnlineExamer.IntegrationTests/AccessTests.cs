@@ -49,9 +49,7 @@ public partial class AccessTests(ExamerApp app)
     }
 
     [Theory]
-    [InlineData("/AllExams")]
-    [InlineData("/AllExams/geography")]
-    [InlineData("/AllExams/geography/2019")]
+    [InlineData("/izpiti/geografia/2019/reshi")]
     [InlineData("/SolvedExams")]
     [InlineData("/SolvedExams/1")]
     [InlineData("/ExamResults/1")]

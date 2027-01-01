@@ -1,9 +1,10 @@
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace OnlineExamer.Domain;
 
 /// <summary>Turns a Bulgarian name into a Latin one that is safe to use in an address.</summary>
-public static class SlugGenerator
+public static partial class SlugGenerator
 {
     private static readonly Dictionary<char, string> Letters = new()
     {
@@ -32,6 +33,10 @@ public static class SlugGenerator
             }
         }
 
-        return slug.ToString().Trim('-');
+        // The official spelling of "ия" at the end of a word is "ia", as in "Bulgaria".
+        return WordEnd().Replace(slug.ToString().Trim('-'), "ia");
     }
+
+    [GeneratedRegex(@"iya\b")]
+    private static partial Regex WordEnd();
 }

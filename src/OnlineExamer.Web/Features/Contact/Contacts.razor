@@ -1,9 +1,10 @@
-@page "/Contacts"
+@page "/kontakti"
 @attribute [EnableRateLimiting(Policies.FormPosts)]
 @using Microsoft.AspNetCore.RateLimiting
 @using OnlineExamer.Application.Contact
 @inject IContactService Contact
 
+<PageMeta Title="Контакти" Path="/kontakti" Description="Свържете се с Матурник: въпроси, грешки в изпитите и предложения." Breadcrumbs="@([("Контакти", "/kontakti")])" />
 <PageHeader Title="Контакти" Description="Имате въпрос? Пишете ни и ще отговорим възможно най-бързо." />
 
 <div class="card max-w-2xl p-6 sm:p-8">

@@ -67,6 +67,15 @@ dotnet ef migrations add <Name> --project src/OnlineExamer.Infrastructure --star
 
 Every page in `Features/Admin` needs the Admin role, because `Features/Admin/_Imports.razor` sets it for the folder.
 
+## Search engines
+
+The home page, `/izpiti`, and the pages for each subject and exam are public. They show the first three questions of an exam
+without the answers. Solving needs an account. `/sitemap.xml` and `/robots.txt` are built by the app, so new exams appear by
+themselves. A new public page needs a `<PageMeta>` with its title, description and path.
+
+After publishing the site, set `Site:Url`, then add the sitemap in
+[Google Search Console](https://search.google.com/search-console).
+
 ## Excel format
 
 The file is named `Subject_Year.xlsx`, such as `География_2019.xlsx`. Row 1 holds headings.
@@ -93,6 +102,7 @@ Any value in `appsettings.json` can be replaced with an environment variable, su
 | `SendGrid:ApiKey`, `SendGrid:ContactAddress` | The contact form sends mail to and from this address, which must be a verified sender in SendGrid |
 | `Cloudinary:*` | Account for image uploads |
 | `DataProtection:KeysPath` | Folder for the keys that protect sign-in cookies |
+| `Site:Url` | Public address, such as `https://example.com`, for the sitemap, canonical addresses and link previews. In Docker, set `SITE_URL` in `.env` |
 | `RateLimiting:FormPostsPerMinute` | Sign-in, registration and contact posts allowed per visitor and page. Default 10 |
 
 To publish the site, put a reverse proxy with HTTPS in front of it. The proxy must send `X-Forwarded-For` and

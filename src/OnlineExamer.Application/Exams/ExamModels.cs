@@ -2,7 +2,14 @@ using OnlineExamer.Domain;
 
 namespace OnlineExamer.Application.Exams;
 
-public sealed record ExamSummary(int Id, string SubjectName, string SubjectSlug, int Year, int QuestionCount, int AttemptCount);
+public sealed record ExamSummary(int Id, string SubjectName, string SubjectSlug, int Year, int QuestionCount, int AttemptCount, DateTime CreatedAt);
+
+/// <summary>What anyone can see about an exam. It must never say which options are correct.</summary>
+public sealed record ExamPreview(
+    string SubjectName, string SubjectSlug, int Year, int QuestionCount, int MaxScore,
+    IReadOnlyList<SampleQuestion> Samples, IReadOnlyList<int> OtherYears);
+
+public sealed record SampleQuestion(int Id, string Text, string? ImageUrl, IReadOnlyList<string> Options);
 
 public sealed record ExamDraft(int SubjectId, int Year, IReadOnlyList<QuestionDraft> Questions);
 

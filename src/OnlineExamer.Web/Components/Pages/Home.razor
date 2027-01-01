@@ -1,6 +1,8 @@
 @page "/"
 
-<PageTitle>Матурник</PageTitle>
+<PageTitle>@BrowserTitle</PageTitle>
+<PageMeta Title="@BrowserTitle" Path="/"
+          Description="Подгответе се за матурата с истински изпити от минали години. Решавате онлайн и безплатно, виждате точките си веднага и верния отговор на всеки въпрос." />
 
 <section class="card px-6 py-12 text-center sm:px-12 sm:py-16">
     <h1 class="text-3xl font-bold tracking-tight text-balance sm:text-5xl">Подгответе се за матурата с истински изпити</h1>
@@ -10,7 +12,7 @@
     <div class="mt-8 flex flex-wrap justify-center gap-3">
         <AuthorizeView>
             <Authorized>
-                <a href="AllExams" class="btn btn-primary">Избери изпит</a>
+                <a href="izpiti" class="btn btn-primary">Избери изпит</a>
                 <a href="SolvedExams" class="btn btn-secondary">Моите резултати</a>
             </Authorized>
             <NotAuthorized>
@@ -32,11 +34,16 @@
     }
 </ol>
 
-<p class="mt-8 text-center text-sm text-slate-600">
-    Открихте грешка или имате предложение? <a href="Contacts" class="font-medium text-brand-700 underline">Пишете ни</a>.
+<h2 class="mt-12 mb-4 text-xl font-semibold">Матури по предмети</h2>
+<SubjectCards />
+
+<p class="mt-10 text-center text-sm text-slate-600">
+    Открихте грешка или имате предложение? <a href="kontakti" class="font-medium text-brand-700 underline">Пишете ни</a>.
 </p>
 
 @code {
+    private const string BrowserTitle = "Матури онлайн от минали години с отговори - Матурник";
+
     private static readonly (string Icon, string Title, string Text)[] Steps =
     [
         ("book", "Изберете предмет и година", "Всеки изпит съдържа въпросите от съответната матура."),

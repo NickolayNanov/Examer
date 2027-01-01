@@ -15,9 +15,11 @@ public class SiteTests(ExamerApp app)
 
     [Theory]
     [InlineData("/", HttpStatusCode.OK)]
-    [InlineData("/SchoolSubjects", HttpStatusCode.OK)]
+    [InlineData("/izpiti/geografia/2019", HttpStatusCode.OK)]
     [InlineData("/health", HttpStatusCode.OK)]
     [InlineData("/no-such-page", HttpStatusCode.NotFound)]
+    [InlineData("/izpiti/no-such-subject", HttpStatusCode.NotFound)]
+    [InlineData("/izpiti/geografia/1999", HttpStatusCode.NotFound)]
     public async Task Public_pages_answer_with_security_headers(string address, HttpStatusCode expected)
     {
         using var visitor = Browser.Open(app);
@@ -31,7 +33,7 @@ public class SiteTests(ExamerApp app)
     public async Task The_contact_form_hands_over_the_message()
     {
         using var visitor = Browser.Open(app);
-        var response = await Browser.SubmitAsync(visitor, "/Contacts", "contact", new()
+        var response = await Browser.SubmitAsync(visitor, "/kontakti", "contact", new()
         {
             ["Input.Name"] = "Ани",
             ["Input.Email"] = "ani@example.com",

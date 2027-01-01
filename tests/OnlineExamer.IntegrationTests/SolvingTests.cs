@@ -44,8 +44,8 @@ public class SolvingTests(ExamerApp app)
     public async Task A_perfect_attempt_gets_every_point()
     {
         var student = await app.CreateUserAsync();
-        var attempt = await StartAsync(student, "bulgarian", 2019);
-        var correct = await CorrectOptionsAsync("bulgarian", 2019);
+        var attempt = await StartAsync(student, "balgarski-ezik", 2019);
+        var correct = await CorrectOptionsAsync("balgarski-ezik", 2019);
         foreach (var question in attempt.Questions.Where(question => question.Options.Count > 0))
         {
             Assert.True((await SaveAsync(student, attempt.Id, question.Id, [.. correct[question.Id]])).Succeeded);
@@ -116,7 +116,7 @@ public class SolvingTests(ExamerApp app)
         Assert.False((await SaveAsync(student, attempt.Id, 999_999, first.Options[0].Id)).Succeeded);
     }
 
-    private async Task<OpenAttempt> StartAsync(TestUser user, string subject = "geography", int year = 2018) =>
+    private async Task<OpenAttempt> StartAsync(TestUser user, string subject = "geografia", int year = 2018) =>
         (await app.AsAsync<IAttemptService, OpenAttempt?>(user, service => service.StartOrResumeAsync(subject, year, Cancellation)))!;
 
     private Task<Result> SaveAsync(TestUser user, int attemptId, int questionId, params int[] options) =>

@@ -8,10 +8,18 @@ public interface IExamCatalogService
 {
     /// <summary>The exams of a subject that have questions, newest first.</summary>
     Task<IReadOnlyList<ExamSummary>> ListBySubjectAsync(string subjectSlug, CancellationToken cancellationToken = default);
+
+    /// <summary>All exams that have questions.</summary>
+    Task<IReadOnlyList<ExamSummary>> ListAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>The public description of an exam. Null when there is no such exam.</summary>
+    Task<ExamPreview?> FindPreviewAsync(string subjectSlug, int year, CancellationToken cancellationToken = default);
 }
 
 internal sealed class ExamCatalogService(IExamerDbContextFactory contextFactory) : IExamCatalogService
 {
+    private const int SampleCount = 3;
+
     public async Task<IReadOnlyList<ExamSummary>> ListBySubjectAsync(string subjectSlug, CancellationToken cancellationToken = default)
     {
         subjectSlug = subjectSlug.ToLowerInvariant();
@@ -21,6 +29,45 @@ internal sealed class ExamCatalogService(IExamerDbContextFactory contextFactory)
             .OrderByDescending(exam => exam.Year)
             .ToSummaries()
             .ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<ExamSummary>> ListAsync(CancellationToken cancellationToken = default)
+    {
+        await using var context = await contextFactory.CreateAsync(cancellationToken);
+        return await context.Exams
+            .Where(exam => exam.Questions.Any())
+            .OrderBy(exam => exam.Subject.Slug)
+            .ThenByDescending(exam => exam.Year)
+            .ToSummaries()
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<ExamPreview?> FindPreviewAsync(string subjectSlug, int year, CancellationToken cancellationToken = default)
+    {
+        var exams = await ListBySubjectAsync(subjectSlug, cancellationToken);
+        if (exams.FirstOrDefault(exam => exam.Year == year) is not { } exam)
+        {
+            return null;
+        }
+
+        await using var context = await contextFactory.CreateAsync(cancellationToken);
+        var scored = context.Exams
+            .Where(other => other.Id == exam.Id)
+            .SelectMany(other => other.Questions)
+            .Where(question => question.Points > 0);
+        var maxScore = await scored.SumAsync(question => question.Points, cancellationToken);
+        var samples = await scored
+            .OrderBy(question => question.Number)
+            .Take(SampleCount)
+            .Select(question => new SampleQuestion(
+                question.Id,
+                question.Text,
+                question.ImageUrl,
+                question.Options.OrderBy(option => option.Position).Select(option => option.Text).ToList()))
+            .ToListAsync(cancellationToken);
+        return new ExamPreview(
+            exam.SubjectName, exam.SubjectSlug, exam.Year, exam.QuestionCount, maxScore, samples,
+            [.. exams.Where(other => other.Year != year).Select(other => other.Year)]);
     }
 }
 
@@ -33,5 +80,6 @@ internal static class ExamQueries
             exam.Subject.Slug,
             exam.Year,
             exam.Questions.Count(question => question.Type != QuestionType.ReadingText),
-            exam.Attempts.Count(attempt => attempt.SubmittedAt != null)));
+            exam.Attempts.Count(attempt => attempt.SubmittedAt != null),
+            exam.CreatedAt));
 }

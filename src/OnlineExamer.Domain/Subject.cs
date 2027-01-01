@@ -26,7 +26,7 @@ public class Subject
 
     public string Name { get; private set; } = "";
 
-    /// <summary>The name used in addresses, such as "biology".</summary>
+    /// <summary>The name used in addresses, such as "biologia".</summary>
     public string Slug { get; private set; } = "";
 
     public List<Exam> Exams { get; private set; } = [];

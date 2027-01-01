@@ -15,14 +15,14 @@ public class AccountTests(ExamerApp app)
         using var client = Browser.Open(app);
         var registered = await RegisterAsync(client, $"n{Guid.NewGuid():N}"[..20]);
         Assert.Equal(HttpStatusCode.Redirect, registered.StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/AllExams", Cancellation)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/SolvedExams", Cancellation)).StatusCode);
 
         var forged = await client.PostAsync("/Authentication/Logout", new FormUrlEncodedContent([]), Cancellation);
         Assert.Equal(HttpStatusCode.BadRequest, forged.StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/AllExams", Cancellation)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/SolvedExams", Cancellation)).StatusCode);
 
         await Browser.SubmitAsync(client, "/", "", [], target: "/Authentication/Logout");
-        Assert.Equal(HttpStatusCode.Redirect, (await client.GetAsync("/AllExams", Cancellation)).StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, (await client.GetAsync("/SolvedExams", Cancellation)).StatusCode);
     }
 
     [Fact]

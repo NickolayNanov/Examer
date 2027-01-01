@@ -1,12 +1,16 @@
-@page "/AllExams/{Subject}"
-@attribute [Authorize]
+@page "/izpiti/{Subject}"
 @inject ISubjectService Subjects
 @inject IExamCatalogService Exams
 @inject NavigationManager Navigation
 
 @if (subject is not null)
 {
-    <PageHeader Title="@subject.Name" Description="Изберете година." BackHref="AllExams" BackText="Всички изпити" />
+    var name = ExamText.InSentence(subject.Name);
+    <PageMeta Title="@browserTitle" Path="@($"/izpiti/{subject.Slug}")" NoIndex="exams.Count == 0"
+              Description="@($"Матури по {name} от минали години ({years}). Решете ги онлайн и вижте веднага точките и верните отговори.")"
+              Breadcrumbs="@([("Изпити", "/izpiti"), (subject.Name, $"/izpiti/{subject.Slug}")])" />
+    <PageHeader Title="@($"Матури по {name}")" BrowserTitle="@browserTitle" BackHref="izpiti" BackText="Всички предмети"
+                Description="Изберете година и решете изпита онлайн. След предаване виждате точките си и верния отговор на всеки въпрос." />
 
     @if (exams.Count == 0)
     {
@@ -17,7 +21,7 @@
         <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             @foreach (var exam in exams)
             {
-                <LinkCard Href="@($"AllExams/{exam.SubjectSlug}/{exam.Year}")" Title="@($"{exam.Year} г.")" Text="@Plural.Questions(exam.QuestionCount)" />
+                <LinkCard Href="@($"izpiti/{exam.SubjectSlug}/{exam.Year}")" Title="@($"Матура {exam.Year} г.")" Text="@Plural.Questions(exam.QuestionCount)" />
             }
         </div>
     }
@@ -26,6 +30,8 @@
 @code {
     private SubjectSummary? subject;
     private IReadOnlyList<ExamSummary> exams = [];
+    private string browserTitle = "";
+    private string years = "";
 
     [Parameter] public string Subject { get; set; } = "";
 
@@ -39,5 +45,12 @@
         }
 
         exams = await Exams.ListBySubjectAsync(Subject);
+        years = exams switch
+        {
+            [] => "",
+            [var only] => $"{only.Year}",
+            _ => $"{exams[^1].Year}-{exams[0].Year}",
+        };
+        browserTitle = $"Матури по {ExamText.InSentence(subject.Name)} {years} - тестове с отговори".Replace("  ", " ");
     }
 }

@@ -18,16 +18,8 @@ public sealed class DatabaseInitializer(
     TimeProvider timeProvider,
     ILogger<DatabaseInitializer> logger)
 {
-    private static readonly (string Name, string Slug)[] Subjects =
-    [
-        ("Биология", "biology"),
-        ("История", "history"),
-        ("Математика", "math"),
-        ("География", "geography"),
-        ("Английски език", "english"),
-        ("Български език", "bulgarian"),
-        ("Психология", "psychology"),
-    ];
+    private static readonly string[] Subjects =
+        ["Биология", "История", "Математика", "География", "Английски език", "Български език", "Психология"];
 
     public async Task InitializeAsync(CancellationToken cancellationToken = default)
     {
@@ -63,7 +55,7 @@ public sealed class DatabaseInitializer(
     private void AddSubjectsAndExams()
     {
         var now = timeProvider.GetUtcNow().UtcDateTime;
-        var subjects = Subjects.Select(subject => new Subject(subject.Name, subject.Slug)).ToDictionary(subject => subject.Name);
+        var subjects = Subjects.Select(subject => new Subject(subject)).ToDictionary(subject => subject.Name);
         context.Subjects.AddRange(subjects.Values);
 
         var assembly = typeof(DatabaseInitializer).Assembly;

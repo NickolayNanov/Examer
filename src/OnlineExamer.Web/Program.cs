@@ -34,6 +34,7 @@ app.UseAntiforgery();
 app.MapStaticAssets();
 app.MapHealthChecks("/health");
 app.MapLogout();
+app.MapSearchEngines();
 app.MapRazorComponents<App>().AddInteractiveServerRenderMode(options =>
     options.ContentSecurityFrameAncestorsPolicy = "'none'");
 

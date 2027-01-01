@@ -1,0 +1,80 @@
+@page "/izpiti/{Subject}/{Year:int}"
+@inject IExamCatalogService Exams
+@inject NavigationManager Navigation
+
+@if (exam is not null)
+{
+    var name = ExamText.InSentence(exam.SubjectName);
+    var browserTitle = $"Матура по {name} {exam.Year} - онлайн тест с отговори";
+    var subjectPath = $"/izpiti/{exam.SubjectSlug}";
+    <PageMeta Title="@browserTitle" Path="@($"{subjectPath}/{exam.Year}")"
+              Description="@($"Решете онлайн матурата по {name} от {exam.Year} г.: {Plural.Questions(exam.QuestionCount)}, {Plural.Points(exam.MaxScore)}. Виждате резултата веднага и верния отговор на всеки въпрос.")"
+              Breadcrumbs="@([("Изпити", "/izpiti"), (exam.SubjectName, subjectPath), ($"{exam.Year} г.", $"{subjectPath}/{exam.Year}")])" />
+    <PageHeader Title="@($"Матура по {name} {exam.Year} г.")" BrowserTitle="@browserTitle" BackHref="@subjectPath[1..]" BackText="Други години" />
+
+    <section class="card p-6 sm:p-8">
+        <dl class="flex flex-wrap gap-x-10 gap-y-4">
+            <div><dt class="text-sm text-slate-600">Въпроси</dt><dd class="text-2xl font-semibold">@exam.QuestionCount</dd></div>
+            <div><dt class="text-sm text-slate-600">Точки</dt><dd class="text-2xl font-semibold">@exam.MaxScore</dd></div>
+        </dl>
+        <p class="mt-5 max-w-2xl text-slate-600">
+            Решете изпита по @name от @exam.Year г. онлайн. Отговорите се запазват, докато решавате, и можете да продължите по-късно.
+            След като го предадете, виждате точките си и верния отговор на всеки въпрос.
+        </p>
+        <div class="mt-6 flex flex-wrap items-center gap-4">
+            <a href="@($"{subjectPath[1..]}/{exam.Year}/reshi")" rel="nofollow" class="btn btn-primary">Реши изпита</a>
+            <AuthorizeView>
+                <NotAuthorized><span class="text-sm text-slate-600">Нужен е безплатен профил.</span></NotAuthorized>
+            </AuthorizeView>
+        </div>
+    </section>
+
+    @if (exam.Samples.Count > 0)
+    {
+        <h2 class="mt-10 mb-4 text-xl font-semibold">Примерни въпроси от изпита</h2>
+        <div class="space-y-5">
+            @for (var i = 0; i < exam.Samples.Count; i++)
+            {
+                var question = exam.Samples[i];
+                <QuestionCard @key="question.Id" Id="@($"question-{question.Id}")" Number="i + 1" Text="@question.Text" ImageUrl="@question.ImageUrl">
+                    <ul class="mt-4 space-y-2">
+                        @for (var j = 0; j < question.Options.Count; j++)
+                        {
+                            <li class="flex min-h-12 items-center gap-3 rounded-lg border border-slate-200 px-4 py-3"><AnswerText Index="j" Text="@question.Options[j]" /></li>
+                        }
+                    </ul>
+                </QuestionCard>
+            }
+        </div>
+    }
+
+    @if (exam.OtherYears.Count > 0)
+    {
+        <nav aria-labelledby="other-years" class="mt-10">
+            <h2 id="other-years" class="mb-4 text-xl font-semibold">Още матури по @name</h2>
+            <ul class="flex flex-wrap gap-3">
+                @foreach (var year in exam.OtherYears)
+                {
+                    <li><a href="@($"{subjectPath[1..]}/{year}")" class="btn btn-secondary">Матура @year г.</a></li>
+                }
+            </ul>
+        </nav>
+    }
+}
+
+@code {
+    private ExamPreview? exam;
+
+    [Parameter] public string Subject { get; set; } = "";
+
+    [Parameter] public int Year { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        exam = await Exams.FindPreviewAsync(Subject, Year);
+        if (exam is null)
+        {
+            Navigation.NotFound();
+        }
+    }
+}
