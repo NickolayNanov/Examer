@@ -1,0 +1,13 @@
+**/bin
+**/obj
+**/node_modules
+**/wwwroot/app.css
+**/.DS_Store
+.git
+.github
+.env
+.vs
+.idea
+.vscode
+docs
+tests

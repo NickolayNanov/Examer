@@ -1,0 +1,37 @@
+name: examer
+
+services:
+  web:
+    build: .
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8080}:8080"
+    environment:
+      ConnectionStrings__DefaultConnection: Host=db;Database=examer;Username=examer;Password=${POSTGRES_PASSWORD}
+      # The port is open only to this machine, so only a reverse proxy here can send these headers.
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+    volumes:
+      - app-keys:/keys
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: examer
+      POSTGRES_USER: examer
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Copy .env.example to .env and set a password}
+    volumes:
+      - pg-data:/var/lib/postgresql
+    healthcheck:
+      # Over TCP, because the temporary server that creates the database answers only on the socket.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "examer", "-d", "examer"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+volumes:
+  pg-data:
+  app-keys:

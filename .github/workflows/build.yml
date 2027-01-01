@@ -1,0 +1,40 @@
+name: Build
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - run: dotnet build -c Release
+      - run: dotnet test -c Release --no-build
+        env:
+          CHROMIUM_PATH: /usr/bin/google-chrome
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Start the app on an empty database
+        run: |
+          cp .env.example .env
+          docker compose up --build --detach
+      - name: Wait until it is healthy
+        run: curl --fail --silent --retry 30 --retry-delay 2 --retry-all-errors http://localhost:8080/health
+      - if: failure()
+        run: docker compose logs

@@ -1,2 +1,99 @@
-# Examer
- 
+# Examer (Матурник)
+
+A site where Bulgarian students practise for the matura with exams from past years. They pick a subject and a year, solve
+the exam, and see their points and every mistake. Admins add exams by hand or from Excel and manage the users.
+
+Built with .NET 11, Blazor, PostgreSQL 18 and Tailwind CSS 4.
+
+## Run it in Docker
+
+```sh
+cp .env.example .env     # then set a password in .env
+docker compose up --build
+```
+
+Open <http://localhost:8080>. The first start creates the database, seven subjects, the 12 exams in
+`src/OnlineExamer.Infrastructure/Seeding/Exams` and the first admin (see `DatabaseInitializer.cs`).
+
+`docker compose down` stops it and keeps the data. `docker compose down -v` also deletes the data.
+
+## Work on it
+
+You need the .NET 11 SDK, Node 22 or newer, and Docker for the database and the tests.
+
+```sh
+docker run -d --name examer-dev -p 127.0.0.1:5432:5432 \
+  -e POSTGRES_DB=examer -e POSTGRES_USER=examer -e POSTGRES_PASSWORD=examer postgres:18
+dotnet watch --project src/OnlineExamer.Web
+```
+
+The build makes the CSS. To see style changes live, also run `npm run css:watch` in `src/OnlineExamer.Web`.
+
+### Tests
+
+```sh
+dotnet test
+```
+
+The tests start their own PostgreSQL in Docker. The browser tests need Chrome or Chromium: set `CHROMIUM_PATH` to its
+executable.
+
+| Project | What it checks |
+| --- | --- |
+| `OnlineExamer.UnitTests` | Scoring, the Excel reader, naming rules, components, and that every admin page is locked |
+| `OnlineExamer.IntegrationTests` | Services, sign-in and access rules on a real database |
+| `OnlineExamer.EndToEndTests` | Two students solving the same exam at once, the admin forms, and page widths, in a browser |
+
+### Change the database
+
+Edit the entities, then add a migration. The app applies it at the next start.
+
+```sh
+dotnet tool install --global dotnet-ef
+dotnet ef migrations add <Name> --project src/OnlineExamer.Infrastructure --startup-project src/OnlineExamer.Web \
+  --output-dir Persistence/Migrations
+```
+
+## Where things are
+
+| Path | Holds |
+| --- | --- |
+| `src/OnlineExamer.Domain` | Subjects, exams, questions, attempts and the scoring rules |
+| `src/OnlineExamer.Application` | What the site can do. Each service checks who is calling |
+| `src/OnlineExamer.Infrastructure` | Database, accounts, Excel, email and the starting data |
+| `src/OnlineExamer.Web/Components` | Layout and reusable components |
+| `src/OnlineExamer.Web/Features` | The pages, one folder for each feature |
+| `docs/exam-papers` | The original exam papers as PDF |
+
+Every page in `Features/Admin` needs the Admin role, because `Features/Admin/_Imports.razor` sets it for the folder.
+
+## Excel format
+
+The file is named `Subject_Year.xlsx`, such as `География_2019.xlsx`. Row 1 holds headings.
+
+| Column | Value |
+| --- | --- |
+| A | Question |
+| B to E | Answers |
+| F | Number of the correct answer. For several: `1, 3` |
+| G | Points |
+| H | `1` for one correct answer, `0` for several |
+| I | Not used |
+| J | Image address (`https://`), optional |
+
+A row with no answers is an open question, or a reading text if it starts with `ТЕКСТ`. Neither gives points.
+
+## Settings
+
+Any value in `appsettings.json` can be replaced with an environment variable, such as `SendGrid__ApiKey`.
+
+| Setting | Meaning |
+| --- | --- |
+| `ConnectionStrings:DefaultConnection` | PostgreSQL connection |
+| `SendGrid:ApiKey`, `SendGrid:ContactAddress` | The contact form sends mail to and from this address, which must be a verified sender in SendGrid |
+| `Cloudinary:*` | Account for image uploads |
+| `DataProtection:KeysPath` | Folder for the keys that protect sign-in cookies |
+| `RateLimiting:FormPostsPerMinute` | Sign-in, registration and contact posts allowed per visitor and page. Default 10 |
+
+To publish the site, put a reverse proxy with HTTPS in front of it. The proxy must send `X-Forwarded-For` and
+`X-Forwarded-Proto`, or all visitors share one limit for form posts.
