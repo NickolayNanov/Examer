@@ -1,0 +1,38 @@
+# The services that every computer runs. See docker-compose.override.yml for your own computer and docker-compose.prod.yml
+# for a server.
+name: examer
+
+services:
+  web:
+    build: .
+    environment:
+      # PostgreSQL allows 100 connections. The app takes at most half, so that there are always some left for the backups.
+      ConnectionStrings__DefaultConnection: Host=db;Database=examer;Username=examer;Password=${POSTGRES_PASSWORD};Maximum Pool Size=50
+      # Other computers can reach the app only through a reverse proxy, so these headers can be trusted.
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+    volumes:
+      - app-keys:/keys
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: examer
+      POSTGRES_USER: examer
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Copy .env.example to .env and set a password}
+    volumes:
+      - pg-data:/var/lib/postgresql
+    healthcheck:
+      # Over TCP, because the temporary server that creates the database answers only on the socket.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "examer", "-d", "examer"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+volumes:
+  pg-data:
+  app-keys:

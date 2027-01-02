@@ -1,0 +1,25 @@
+@* Uses links when Href is set, so it works on pages without a live connection, otherwise buttons. *@
+@if (PageCount > 1)
+{
+    <nav aria-label="Страници" class="mt-6 flex items-center justify-center gap-4">
+        @Step(Page - 1, "Предишна")
+        <span class="text-sm text-slate-600">Страница @Page от @PageCount</span>
+        @Step(Page + 1, "Следваща")
+    </nav>
+}
+
+@code {
+    [Parameter, EditorRequired] public int Page { get; set; }
+
+    [Parameter, EditorRequired] public int PageCount { get; set; }
+
+    [Parameter] public Func<int, string>? Href { get; set; }
+
+    [Parameter] public EventCallback<int> OnPage { get; set; }
+
+    private bool Exists(int page) => page >= 1 && page <= PageCount;
+
+    private RenderFragment Step(int page, string text) => Href is not null
+        ? @<text>@if (Exists(page)) { <a class="btn btn-secondary" href="@Href(page)">@text</a> }</text>
+        : @<Button Variant="ButtonVariant.Secondary" Disabled="@(!Exists(page))" OnClick="() => OnPage.InvokeAsync(page)">@text</Button>;
+}

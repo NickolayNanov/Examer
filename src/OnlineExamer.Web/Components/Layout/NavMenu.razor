@@ -1,0 +1,35 @@
+<nav aria-label="Основно меню" class="flex min-h-0 flex-1 flex-col">
+    <div class="flex-1 space-y-1 overflow-y-auto px-3 py-2">
+        <NavLink class="nav-link" href="" Match="NavLinkMatch.All"><Icon Name="home" />Начало</NavLink>
+        <NavLink class="nav-link" href="izpiti"><Icon Name="book" />Матури по предмети</NavLink>
+        <AuthorizeView>
+            <NavLink class="nav-link" href="SolvedExams"><Icon Name="history" />Решавани изпити</NavLink>
+            <NavLink class="nav-link" href="Account"><Icon Name="user" />Моят профил</NavLink>
+        </AuthorizeView>
+        <NavLink class="nav-link" href="kontakti"><Icon Name="mail" />Контакти</NavLink>
+        <AuthorizeView Policy="@Policies.Admin">
+            <p class="px-3 pt-5 pb-1 text-xs font-semibold tracking-wide text-slate-500 uppercase">Администрация</p>
+            <NavLink class="nav-link" href="Admin" Match="NavLinkMatch.All"><Icon Name="dashboard" />Админ панел</NavLink>
+            <NavLink class="nav-link" href="Admin/AllExams"><Icon Name="exam" />Изпити</NavLink>
+            <NavLink class="nav-link" href="Admin/Users"><Icon Name="users" />Потребители</NavLink>
+        </AuthorizeView>
+    </div>
+    <div class="border-t border-slate-200 p-4">
+        <AuthorizeView>
+            <Authorized>
+                <p class="mb-3 truncate text-sm text-slate-600">Здравейте, <strong class="text-slate-900">@context.User.Identity?.Name</strong></p>
+                <form method="post" action="Authentication/Logout">
+                    <AntiforgeryToken />
+                    <button type="submit" class="btn btn-secondary w-full"><Icon Name="logout" />Изход</button>
+                </form>
+            </Authorized>
+            <NotAuthorized>
+                <div class="grid gap-2">
+                    <a href="Authentication/Login" class="btn btn-primary">Вход</a>
+                    <a href="Authentication/Register" class="btn btn-secondary">Регистрация</a>
+                </div>
+            </NotAuthorized>
+        </AuthorizeView>
+        <a href="poveritelnost" class="mt-3 block text-center text-sm text-slate-600 hover:underline">Поверителност</a>
+    </div>
+</nav>

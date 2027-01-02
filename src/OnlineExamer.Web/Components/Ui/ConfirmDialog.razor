@@ -1,0 +1,7 @@
+<Modal Open="Open" OpenChanged="OpenChanged" Title="@Title">
+    <div class="text-slate-600">@ChildContent</div>
+    <div class="mt-6 flex flex-wrap justify-end gap-2">
+        <Button Variant="ButtonVariant.Secondary" OnClick="() => OpenChanged.InvokeAsync(false)">Отказ</Button>
+        <Button Variant="Variant" Busy="busy" OnClick="ConfirmAsync">@ConfirmText</Button>
+    </div>
+</Modal>

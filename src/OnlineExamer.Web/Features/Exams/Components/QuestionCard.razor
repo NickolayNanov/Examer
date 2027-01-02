@@ -1,0 +1,37 @@
+@* The frame that every question has while solving and in the review. *@
+<section id="@Id" aria-labelledby="@($"{Id}-text")" class="card scroll-mt-20 p-5 sm:p-6 lg:scroll-mt-6 @Class">
+    <div class="flex items-start gap-3">
+        @if (Number is not null)
+        {
+            <span class="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-sm font-semibold text-slate-700">@Number</span>
+        }
+        <div class="min-w-0 flex-1">
+            <h2 id="@($"{Id}-text")" class="whitespace-pre-line break-words @(Number is null ? "text-sm leading-7 text-slate-700" : "leading-7 font-medium")">@Text</h2>
+        </div>
+        @Badge
+    </div>
+    @if (ImageUrl is not null)
+    {
+        @* Some pictures hold the whole question, so a tap opens them in full size. *@
+        <a href="@ImageUrl" target="_blank" rel="noopener" class="mt-4 block w-fit">
+            <img src="@ImageUrl" alt="@(Number is null ? "Изображение към текста" : $"Изображение към въпрос {Number}")" loading="lazy" class="max-w-full rounded-lg border border-slate-200 bg-white" />
+        </a>
+    }
+    @ChildContent
+</section>
+
+@code {
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+
+    [Parameter, EditorRequired] public int? Number { get; set; }
+
+    [Parameter, EditorRequired] public string Text { get; set; } = "";
+
+    [Parameter] public string? ImageUrl { get; set; }
+
+    [Parameter] public string? Class { get; set; }
+
+    [Parameter] public RenderFragment? Badge { get; set; }
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

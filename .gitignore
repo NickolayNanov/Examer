@@ -1,0 +1,23 @@
+# Build output
+bin/
+obj/
+artifacts/
+TestResults/
+
+# Editors
+.vs/
+.idea/
+.vscode/
+*.user
+*.suo
+.DS_Store
+
+# Front end
+node_modules/
+src/OnlineExamer.Web/wwwroot/app.css
+
+# Local secrets
+.env
+
+# Database backups
+backups/

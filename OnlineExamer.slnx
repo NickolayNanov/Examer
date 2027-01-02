@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/OnlineExamer.Application/OnlineExamer.Application.csproj" />
+    <Project Path="src/OnlineExamer.Domain/OnlineExamer.Domain.csproj" />
+    <Project Path="src/OnlineExamer.Infrastructure/OnlineExamer.Infrastructure.csproj" />
+    <Project Path="src/OnlineExamer.Web/OnlineExamer.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/OnlineExamer.EndToEndTests/OnlineExamer.EndToEndTests.csproj" />
+    <Project Path="tests/OnlineExamer.IntegrationTests/OnlineExamer.IntegrationTests.csproj" />
+    <Project Path="tests/OnlineExamer.UnitTests/OnlineExamer.UnitTests.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,62 @@
+@page "/izpiti/{Subject}/{Slug}"
+
+@if (preview is not null)
+{
+    var exam = preview.Exam;
+    var name = ExamText.InSentence(exam.SubjectName);
+    var browserTitle = $"Матура по {name} {exam.Label} - онлайн тест с отговори";
+    var subjectPath = $"/izpiti/{exam.SubjectSlug}";
+    <PageMeta Title="@browserTitle" Path="@($"{subjectPath}/{exam.Slug}")"
+              Description="@($"Решете онлайн матурата по {name} от {exam.Label}: {Plural.Questions(exam.QuestionCount)}, {Plural.Points(preview.MaxScore)}. Виждате резултата веднага и верния отговор на всеки въпрос.")"
+              Breadcrumbs="@([("Изпити", "/izpiti"), (exam.SubjectName, subjectPath), ($"{exam.Label}", $"{subjectPath}/{exam.Slug}")])" />
+    <PageHeader Title="@($"Матура по {name} {exam.Label}")" BrowserTitle="@browserTitle" BackHref="@subjectPath[1..]" BackText="Други изпити" />
+
+    <section class="card p-6 sm:p-8">
+        <dl class="flex flex-wrap gap-x-10 gap-y-4">
+            <div><dt class="text-sm text-slate-600">Въпроси</dt><dd class="text-2xl font-semibold">@exam.QuestionCount</dd></div>
+            <div><dt class="text-sm text-slate-600">Точки</dt><dd class="text-2xl font-semibold">@preview.MaxScore</dd></div>
+        </dl>
+        <p class="mt-5 max-w-2xl text-slate-600">
+            Решете изпита по @name от @exam.Label онлайн. Отговорите се запазват, докато решавате, и можете да продължите по-късно.
+            След като го предадете, виждате точките си и верния отговор на всеки въпрос.
+        </p>
+        <div class="mt-6 flex flex-wrap items-center gap-4">
+            <a href="@($"{subjectPath[1..]}/{exam.Slug}/reshi")" rel="nofollow" class="btn btn-primary">Реши изпита</a>
+            <AuthorizeView>
+                <NotAuthorized><span class="text-sm text-slate-600">Нужен е безплатен профил.</span></NotAuthorized>
+            </AuthorizeView>
+        </div>
+    </section>
+
+    @if (preview.Samples.Count > 0)
+    {
+        <h2 class="mt-10 mb-4 text-xl font-semibold">Примерни въпроси от изпита</h2>
+        <div class="space-y-5">
+            @for (var i = 0; i < preview.Samples.Count; i++)
+            {
+                var question = preview.Samples[i];
+                <QuestionCard @key="question.Id" Id="@($"question-{question.Id}")" Number="i + 1" Text="@question.Text" ImageUrl="@question.ImageUrl">
+                    <ul class="mt-4 space-y-2">
+                        @for (var j = 0; j < question.Options.Count; j++)
+                        {
+                            <li class="flex min-h-12 items-center gap-3 rounded-lg border border-slate-200 px-4 py-3"><AnswerText Index="j" Text="@question.Options[j]" /></li>
+                        }
+                    </ul>
+                </QuestionCard>
+            }
+        </div>
+    }
+
+    @if (preview.Others.Count > 0)
+    {
+        <nav aria-labelledby="other-years" class="mt-10">
+            <h2 id="other-years" class="mb-4 text-xl font-semibold">Още матури по @name</h2>
+            <ul class="flex flex-wrap gap-3">
+                @foreach (var other in preview.Others)
+                {
+                    <li><a href="@($"{subjectPath[1..]}/{other.Slug}")" class="btn btn-secondary">Матура @other.Label</a></li>
+                }
+            </ul>
+        </nav>
+    }
+}

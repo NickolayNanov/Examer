@@ -1,0 +1,26 @@
+@page "/ExamResults/{AttemptId:int}"
+@attribute [Authorize]
+
+@if (result is not null)
+{
+    var attempt = result.Attempt;
+    <PageHeader Title="Вашият резултат" Description="@($"{attempt.SubjectName} - {attempt.ExamLabel}")" />
+
+    <section class="card flex flex-col items-center gap-6 p-8 text-center">
+        <ScoreSummary Attempt="attempt" Large />
+        @if (attempt.WaitingCount > 0)
+        {
+            <p class="max-w-lg text-slate-700">Сравнете по-дългите си отговори с официалните и си дайте точки за тях. Дотогава те не влизат в резултата.</p>
+        }
+        <div class="flex flex-wrap justify-center gap-3">
+            <a href="@($"SolvedExams/{attempt.Id}")" class="btn btn-primary">@(attempt.WaitingCount > 0 ? "Сравни отговорите" : "Прегледай отговорите")</a>
+            <a href="@($"izpiti/{attempt.SubjectSlug}/{attempt.ExamSlug}/reshi")" class="btn btn-secondary">Реши отново</a>
+        </div>
+    </section>
+
+    @if (result.Previous.Count > 0)
+    {
+        <h2 class="mt-10 mb-4 text-lg font-semibold">Предишни опити по @attempt.SubjectName</h2>
+        <ResultGrid Attempts="result.Previous" />
+    }
+}

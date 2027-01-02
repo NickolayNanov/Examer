@@ -1,0 +1,16 @@
+<span class="font-semibold">@letter</span>
+@* Some answers only point to a place in the question, such as "А". Then the letter is enough. *@
+@if (Text != letter)
+{
+    <span class="min-w-0 flex-1 break-words">@Text</span>
+}
+
+@code {
+    private string letter = "";
+
+    [Parameter, EditorRequired] public int Index { get; set; }
+
+    [Parameter, EditorRequired] public string Text { get; set; } = "";
+
+    protected override void OnParametersSet() => letter = AnswerLetters.For(Index);
+}

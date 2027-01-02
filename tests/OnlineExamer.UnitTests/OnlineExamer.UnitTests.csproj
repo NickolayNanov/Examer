@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+  <ItemGroup>
+    <Compile Include="..\Shared\ExamFolder.cs" LinkBase="Shared" />
+    <PackageReference Include="bunit" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\OnlineExamer.Web\OnlineExamer.Web.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,32 @@
+@page "/Authentication/Login"
+@attribute [EnableRateLimiting(Policies.ClassFormPosts)]
+
+<AccountCard Title="Вход" Errors="errors">
+    <ChildContent>
+        @if (needsConfirmation)
+        {
+            <div class="mb-5">
+                <Alert Kind="AlertKind.Error">
+                    Първо потвърдете е-пощата си от писмото, което изпратихме.
+                    <a class="font-medium underline" href="Authentication/ResendConfirmation">Изпрати ново писмо</a>
+                </Alert>
+            </div>
+        }
+        <EditForm Model="Input" FormName="login" OnValidSubmit="LoginAsync" class="space-y-5">
+            <DataAnnotationsValidator />
+            <TextField Label="Потребителско име" @bind-Value="Input.Username" Autocomplete="username" />
+            <TextField Label="Парола" Type="password" @bind-Value="Input.Password" Autocomplete="current-password" />
+            <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
+                <label class="flex items-center gap-2 text-slate-700">
+                    <InputCheckbox @bind-Value="Input.RememberMe" class="size-4 accent-brand-600" />
+                    Запомни ме
+                </label>
+                <a class="font-medium text-brand-700 underline" href="Authentication/ForgotPassword">Забравена парола?</a>
+            </div>
+            <Button Type="submit" Class="w-full">Вход</Button>
+        </EditForm>
+    </ChildContent>
+    <Footer>
+        Нямате профил? <a class="font-medium text-brand-700 underline" href="@navigation.GetUriWithQueryParameters("Authentication/Register", new Dictionary<string, object?> { ["ReturnUrl"] = ReturnUrl })">Регистрирайте се</a>
+    </Footer>
+</AccountCard>

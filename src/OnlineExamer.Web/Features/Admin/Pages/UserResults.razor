@@ -1,0 +1,16 @@
+@page "/Admin/Users/{UserId}/Results"
+
+@if (user is not null && attempts is not null)
+{
+    <PageHeader Title="@($"Резултати на {user.UserName}")" BackHref="Admin/Users" BackText="Потребители" />
+
+    @if (attempts.TotalCount == 0)
+    {
+        <EmptyState Title="Този потребител няма решени изпити" />
+    }
+    else
+    {
+        <ResultGrid Attempts="attempts.Items" ReviewPath="@($"Admin/Users/{user.Id}/Results")" />
+        <Pagination Page="attempts.Page" PageCount="attempts.PageCount" Href="@(page => $"Admin/Users/{user.Id}/Results?page={page}")" />
+    }
+}

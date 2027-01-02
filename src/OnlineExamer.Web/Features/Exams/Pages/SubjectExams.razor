@@ -1,0 +1,25 @@
+@page "/izpiti/{Subject}"
+
+@if (subject is not null)
+{
+    var name = ExamText.InSentence(subject.Name);
+    <PageMeta Title="@browserTitle" Path="@($"/izpiti/{subject.Slug}")" NoIndex="exams.Count == 0"
+              Description="@($"Матури по {name} от минали години ({years}). Решете ги онлайн и вижте веднага точките и верните отговори.")"
+              Breadcrumbs="@([("Изпити", "/izpiti"), (subject.Name, $"/izpiti/{subject.Slug}")])" />
+    <PageHeader Title="@($"Матури по {name}")" BrowserTitle="@browserTitle" BackHref="izpiti" BackText="Всички предмети"
+                Description="Изберете година и решете изпита онлайн. След предаване виждате точките си и верния отговор на всеки въпрос." />
+
+    @if (exams.Count == 0)
+    {
+        <EmptyState Title="Все още няма изпити по този предмет" />
+    }
+    else
+    {
+        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            @foreach (var exam in exams)
+            {
+                <LinkCard Href="@($"izpiti/{exam.SubjectSlug}/{exam.Slug}")" Title="@($"Матура {exam.Label}")" Text="@Plural.Questions(exam.QuestionCount)" />
+            }
+        </div>
+    }
+}

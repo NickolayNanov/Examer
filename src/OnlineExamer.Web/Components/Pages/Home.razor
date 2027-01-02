@@ -1,0 +1,53 @@
+@page "/"
+
+<PageTitle>@BrowserTitle</PageTitle>
+<PageMeta Title="@BrowserTitle" Path="/"
+          Description="Подгответе се за матурата с истински изпити от минали години. Решавате онлайн и безплатно, виждате точките си веднага и верния отговор на всеки въпрос." />
+
+<section class="card px-6 py-12 text-center sm:px-12 sm:py-16">
+    <h1 class="text-3xl font-bold tracking-tight text-balance sm:text-5xl">Подгответе се за матурата с истински изпити</h1>
+    <p class="mx-auto mt-5 max-w-2xl text-lg text-pretty text-slate-600">
+        Решавайте изпити от минали години, вижте резултата си веднага и прегледайте грешките си въпрос по въпрос.
+    </p>
+    <div class="mt-8 flex flex-wrap justify-center gap-3">
+        <AuthorizeView>
+            <Authorized>
+                <a href="izpiti" class="btn btn-primary">Избери изпит</a>
+                <a href="SolvedExams" class="btn btn-secondary">Моите резултати</a>
+            </Authorized>
+            <NotAuthorized>
+                <a href="Authentication/Register" class="btn btn-primary">Създай профил</a>
+                <a href="Authentication/Login" class="btn btn-secondary">Вход</a>
+            </NotAuthorized>
+        </AuthorizeView>
+    </div>
+</section>
+
+<ol class="mt-6 grid gap-4 sm:grid-cols-3">
+    @foreach (var (icon, title, text) in Steps)
+    {
+        <li class="card p-6">
+            <span class="inline-flex rounded-lg bg-brand-50 p-2.5 text-brand-700"><Icon Name="@icon" /></span>
+            <h2 class="mt-4 font-semibold">@title</h2>
+            <p class="mt-1 text-sm text-slate-600">@text</p>
+        </li>
+    }
+</ol>
+
+<h2 class="mt-12 mb-4 text-xl font-semibold">Матури по предмети</h2>
+<SubjectCards />
+
+<p class="mt-10 text-center text-sm text-slate-600">
+    Открихте грешка или имате предложение? <a href="kontakti" class="font-medium text-brand-700 underline">Пишете ни</a>.
+</p>
+
+@code {
+    private const string BrowserTitle = "Матури онлайн от минали години с отговори - Матурник";
+
+    private static readonly (string Icon, string Title, string Text)[] Steps =
+    [
+        ("book", "Изберете предмет и година", "Всеки изпит съдържа въпросите от съответната матура."),
+        ("exam", "Решете изпита", "Отговорите се запазват, докато решавате, и можете да продължите по-късно."),
+        ("check", "Прегледайте грешките си", "Вижте верния отговор на всеки въпрос и опитайте отново."),
+    ];
+}

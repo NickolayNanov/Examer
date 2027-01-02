@@ -1,0 +1,63 @@
+@* What the student wrote for an open question, next to the official answer. *@
+<div class="mt-4 space-y-4">
+    @if (Question.Outcome != QuestionOutcome.Unanswered)
+    {
+        <div class="rounded-lg border border-slate-200 px-4 py-3">
+            <p class="text-xs font-semibold text-slate-600">@(AssessForm is null ? "Отговор на ученика" : "Вашият отговор")</p>
+            @foreach (var box in Written.Boxes)
+            {
+                <p class="mt-1 whitespace-pre-line break-words">@(box.Label.Length > 0 ? $"{box.Label}) " : "")@(box.Text.Length > 0 ? box.Text : "няма отговор")</p>
+            }
+        </div>
+    }
+    <div class="rounded-lg border border-emerald-300 bg-emerald-50 px-4 py-3 text-emerald-950">
+        <p class="text-xs font-semibold">Официален отговор</p>
+        @if (Written.Solution is not null)
+        {
+            <p class="mt-1 whitespace-pre-line break-words">@Written.Solution</p>
+        }
+        @if (Written.SolutionImageUrl is not null)
+        {
+            <a href="@Written.SolutionImageUrl" target="_blank" rel="noopener" class="mt-2 block w-fit">
+                <img src="@Written.SolutionImageUrl" alt="@($"Официален отговор на въпрос {Question.Number}")" loading="lazy" class="max-w-full rounded-lg bg-white" />
+            </a>
+        }
+    </div>
+    @if (Written.Points is { } points)
+    {
+        <p class="text-sm text-slate-700"><strong>@points</strong> от @Plural.Points(Question.Points)@(Written.IsSelfAssessed ? ", собствена оценка" : "")</p>
+    }
+    @if (AssessForm is not null && Question.Outcome != QuestionOutcome.Unanswered)
+    {
+        if (Written.Points is null)
+        {
+            <p class="text-sm font-medium">Сравнете отговорите. Колко точки си давате?</p>
+            @Buttons
+        }
+        else
+        {
+            <details>
+                <summary class="cursor-pointer text-sm font-medium text-brand-700">Промени точките</summary>
+                @Buttons
+            </details>
+        }
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public ReviewedQuestion Question { get; set; } = null!;
+
+    [Parameter, EditorRequired] public ReviewedText Written { get; set; } = null!;
+
+    /// <summary>The id of the form that the point buttons belong to, or null when the points can't be changed here.</summary>
+    [Parameter] public string? AssessForm { get; set; }
+
+    private RenderFragment Buttons =>
+        @<div role="group" aria-label="@($"Точки за въпрос {Question.Number}")" class="mt-2 flex flex-wrap gap-2">
+            @for (var points = 0; points <= Question.Points; points++)
+            {
+                <button type="submit" form="@AssessForm" name="Assessment" value="@($"{Question.Id}:{points}")" aria-label="@Plural.Points(points)"
+                        class="btn min-w-11 @(points == Written.Points ? "btn-primary" : "btn-secondary")">@points</button>
+            }
+        </div>;
+}

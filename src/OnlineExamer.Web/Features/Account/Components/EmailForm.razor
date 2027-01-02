@@ -1,0 +1,21 @@
+@* Asks for an address and sends an email to it. The answer is the same whether or not there is such an account. *@
+<AccountCard Title="@Title" Errors="errors">
+    <ChildContent>
+        @if (isSent)
+        {
+            <Alert Kind="AlertKind.Success">@SentMessage Ако писмото не пристигне до няколко минути, проверете и папката за спам.</Alert>
+        }
+        else
+        {
+            <EditForm Model="Input" FormName="email" OnValidSubmit="SubmitAsync" class="space-y-5">
+                <DataAnnotationsValidator />
+                <p class="text-sm text-slate-600">@Description</p>
+                <TextField Label="Е-поща" Type="email" @bind-Value="Input.Email" Autocomplete="email" />
+                <Button Type="submit" Class="w-full">Изпрати писмо</Button>
+            </EditForm>
+        }
+    </ChildContent>
+    <Footer>
+        <a class="font-medium text-brand-700 underline" href="Authentication/Login">Към входа</a>
+    </Footer>
+</AccountCard>

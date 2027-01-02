@@ -1,0 +1,44 @@
+@page "/Authentication/Register"
+@attribute [EnableRateLimiting(Policies.ClassFormPosts)]
+
+<AccountCard Title="@(registered is null ? "Регистрация" : "Потвърдете е-пощата си")" Errors="errors">
+    <ChildContent>
+        @if (registered is { IsEmailSent: true })
+        {
+            <Alert Kind="AlertKind.Success">
+                Профилът е създаден. Изпратихме писмо до <strong>@Input.Email</strong>. Отворете връзката в него, за да можете да влезете.
+            </Alert>
+        }
+        else if (registered is not null)
+        {
+            <Alert Kind="AlertKind.Error">
+                Профилът е създаден, но писмото за потвърждение не беше изпратено. Поискайте ново след малко.
+            </Alert>
+        }
+        else
+        {
+            <EditForm Model="Input" FormName="register" OnValidSubmit="RegisterAsync" class="space-y-5">
+                <DataAnnotationsValidator />
+                <TextField Label="Е-поща" Type="email" @bind-Value="Input.Email" Autocomplete="email" />
+                <TextField Label="Потребителско име" @bind-Value="Input.Username" Autocomplete="username" />
+                <TextField Label="Парола" Type="password" @bind-Value="Input.Password" Autocomplete="new-password" />
+                <TextField Label="Потвърдете паролата" Type="password" @bind-Value="Input.ConfirmPassword" Autocomplete="new-password" />
+                <p class="text-sm text-slate-600">
+                    Как пазим данните Ви: <a class="font-medium text-brand-700 underline" href="poveritelnost" target="_blank">Поверителност</a>.
+                    Ако сте под 14 години, регистрацията трябва да направи Ваш родител.
+                </p>
+                <Button Type="submit" Class="w-full">Създай профил</Button>
+            </EditForm>
+        }
+    </ChildContent>
+    <Footer>
+        @if (registered is null)
+        {
+            <text>Вече имате профил? <a class="font-medium text-brand-700 underline" href="Authentication/Login">Влезте</a></text>
+        }
+        else
+        {
+            <text>Писмото не пристига? <a class="font-medium text-brand-700 underline" href="Authentication/ResendConfirmation">Изпратете ново</a></text>
+        }
+    </Footer>
+</AccountCard>

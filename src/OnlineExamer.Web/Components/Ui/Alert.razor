@@ -1,0 +1,17 @@
+<div role="@(Kind == AlertKind.Error ? "alert" : "status")" class="flex items-start gap-3 rounded-lg border px-4 py-3 text-sm @Colors">
+    <Icon Name="@(Kind == AlertKind.Success ? "check" : "warning")" />
+    <div class="min-w-0 break-words">@ChildContent</div>
+</div>
+
+@code {
+    [Parameter] public AlertKind Kind { get; set; }
+
+    [Parameter, EditorRequired] public RenderFragment? ChildContent { get; set; }
+
+    private string Colors => Kind switch
+    {
+        AlertKind.Success => "border-emerald-200 bg-emerald-50 text-emerald-900",
+        AlertKind.Error => "border-red-200 bg-red-50 text-red-900",
+        _ => "border-sky-200 bg-sky-50 text-sky-900",
+    };
+}

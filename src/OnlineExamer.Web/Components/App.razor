@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="bg" class="h-full">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <BasePath />
+    <ResourcePreloader />
+    <link rel="stylesheet" href="@Assets["app.css"]" />
+    <link rel="stylesheet" href="@Assets["OnlineExamer.Web.styles.css"]" />
+    <link rel="icon" type="image/x-icon" href="favicon.ico" />
+    <HeadOutlet />
+</head>
+
+<body class="h-full bg-slate-50 text-slate-900 antialiased">
+    <Routes />
+    <ReconnectModal />
+    @* Blazor shows this when a live page fails. The page does nothing more until it is reloaded. *@
+    <div id="blazor-error-ui" role="alert" class="fixed inset-x-0 bottom-0 z-50 hidden border-t border-red-200 bg-red-50 px-4 py-3 text-center text-sm text-red-900">
+        Възникна грешка и страницата спря да работи. <a href="" class="reload font-semibold underline">Презаредете я</a>
+    </div>
+    <script src="@Assets["_framework/blazor.web.js"]"></script>
+    <script type="module" src="@Assets["js/site.js"]"></script>
+</body>
+
+</html>

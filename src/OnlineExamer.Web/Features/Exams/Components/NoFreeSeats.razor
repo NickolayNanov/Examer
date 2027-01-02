@@ -1,0 +1,11 @@
+<PageHeader Title="В момента няма свободни места" BackHref="@($"izpiti/{Subject}/{Exam}")" BackText="За изпита"
+            Description="Много ученици решават изпити в този момент. Изчакайте няколко минути и опитайте отново." />
+
+@* Loads the whole page again, because the form that is on it now would not ask for a seat a second time. *@
+<a href="@($"izpiti/{Subject}/{Exam}/reshi")" data-enhance-nav="false" class="btn btn-primary">Опитай отново</a>
+
+@code {
+    [Parameter, EditorRequired] public string Subject { get; set; } = "";
+
+    [Parameter, EditorRequired] public string Exam { get; set; } = "";
+}

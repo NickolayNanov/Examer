@@ -1,0 +1,12 @@
+@page "/izpiti/{Subject}/{Exam}/reshi"
+@attribute [Authorize]
+
+@if (hasSeat)
+{
+    <ExamForm Subject="@Subject" Exam="@Exam" @rendermode="InteractiveServer" />
+}
+else
+{
+    <PageMeta NoIndex />
+    <NoFreeSeats Subject="@Subject" Exam="@Exam" />
+}

@@ -1,0 +1,33 @@
+@* The boxes for an open question, one for each of its parts. *@
+<div class="mt-4 space-y-3">
+    @for (var i = 0; i < Boxes.Count; i++)
+    {
+        var index = i;
+        var box = Boxes[i];
+        var id = $"{Id}-box-{i}";
+        <div class="flex items-start gap-3">
+            @if (box.Label.Length > 0)
+            {
+                <label id="@($"{id}-label")" for="@id" class="mt-2.5 shrink-0 font-semibold">@box.Label)</label>
+            }
+            <div class="min-w-0 flex-1">
+                @if (box.IsShort)
+                {
+                    <input id="@id" type="text" class="input" maxlength="@AttemptText.PartMaxLength" autocomplete="off" spellcheck="false"
+                           aria-labelledby="@LabelledBy(box, id)" placeholder="@(box.IsList ? "Отговорите, разделени със запетая" : "Вашият отговор")"
+                           value="@firstTexts[index]" @oninput="args => TypeAsync(index, args)" @onchange="OnFinish" />
+                }
+                else
+                {
+                    <textarea id="@id" rows="@(Boxes.Count > 1 ? 2 : 4)" class="input" maxlength="@AttemptText.PartMaxLength"
+                              aria-labelledby="@LabelledBy(box, id)" placeholder="Вашият отговор"
+                              value="@firstTexts[index]" @oninput="args => TypeAsync(index, args)" @onchange="OnFinish"></textarea>
+                }
+            </div>
+        </div>
+    }
+    @if (!Boxes[0].IsShort)
+    {
+        <p class="text-sm text-slate-600">След предаването ще видите официалния отговор и сами ще си дадете точки.</p>
+    }
+</div>

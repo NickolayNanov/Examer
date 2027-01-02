@@ -1,0 +1,13 @@
+@page "/Admin/CreateSubject"
+@rendermode InteractiveServer
+
+<PageHeader Title="Нов предмет" BackHref="Admin" BackText="Админ панел" />
+
+<div class="card max-w-xl space-y-5 p-6 sm:p-8">
+    <StatusMessage @ref="status" />
+    <EditForm Model="input" FormName="subject" OnValidSubmit="CreateAsync" class="space-y-5">
+        <DataAnnotationsValidator />
+        <TextField Label="Предмет" @bind-Value="input.Name" MaxLength="Subject.NameMaxLength" />
+        <Button Type="submit" Busy="busy" Disabled="@(!RendererInfo.IsInteractive)">Създай</Button>
+    </EditForm>
+</div>

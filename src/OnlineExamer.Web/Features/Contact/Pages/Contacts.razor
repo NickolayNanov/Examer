@@ -1,0 +1,30 @@
+@page "/kontakti"
+@attribute [EnableRateLimiting(Policies.FormPosts)]
+@using Microsoft.AspNetCore.RateLimiting
+
+<PageMeta Title="Контакти" Path="/kontakti" Description="Свържете се с Матурник: въпроси, грешки в изпитите и предложения." Breadcrumbs="@([("Контакти", "/kontakti")])" />
+<PageHeader Title="Контакти" Description="Имате въпрос? Пишете ни и ще отговорим възможно най-бързо." />
+
+<div class="card max-w-2xl p-6 sm:p-8">
+    @if (sent)
+    {
+        <Alert Kind="AlertKind.Success">Съобщението беше изпратено успешно. Благодарим ви!</Alert>
+    }
+    else
+    {
+        <EditForm Model="Input" FormName="contact" OnValidSubmit="SendAsync" class="space-y-5">
+            <DataAnnotationsValidator />
+            @if (error is not null)
+            {
+                <Alert Kind="AlertKind.Error">@error</Alert>
+            }
+            <div class="grid gap-5 sm:grid-cols-2">
+                <TextField Label="Вашето име" @bind-Value="Input.Name" Autocomplete="name" MaxLength="100" />
+                <TextField Label="Е-поща" Type="email" @bind-Value="Input.Email" Autocomplete="email" MaxLength="254" />
+            </div>
+            <TextField Label="Тема" @bind-Value="Input.Subject" MaxLength="150" />
+            <TextField Label="Съобщение" Rows="6" @bind-Value="Input.Message" MaxLength="5000" />
+            <Button Type="submit">Изпрати</Button>
+        </EditForm>
+    }
+</div>

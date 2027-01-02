@@ -1,2 +1,4 @@
-# Auto detect text files and perform LF normalization
 * text=auto
+*.xlsx binary
+*.pdf binary
+*.webp binary

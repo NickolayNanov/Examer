@@ -1,0 +1,63 @@
+name: Build
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - run: dotnet build -c Release
+      - run: dotnet test -c Release --no-build
+        env:
+          CHROMIUM_PATH: /usr/bin/google-chrome
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Start the app on an empty database
+        run: |
+          cp .env.example .env
+          docker compose up --build --detach
+      - name: Wait until it is healthy
+        run: curl --fail --silent --retry 30 --retry-delay 2 --retry-all-errors http://localhost:8080/health
+      - name: Check that every script and style on the home page is in the image
+        run: |
+          files=$(curl --fail --silent http://localhost:8080/ | grep -oE '(src|href)="[^"]+\.(js|css)"' | cut -d '"' -f 2)
+          echo "$files"
+          echo "$files" | grep -q blazor.web
+          for file in $files; do curl --fail --silent --show-error --output /dev/null "http://localhost:8080/$file"; done
+      - name: Check that no exam file is in the image
+        run: |
+          files=$(docker compose exec -T web find /app \( -name '*.xlsx' -o -name '*.pdf' \))
+          echo "$files"
+          test -z "$files"
+      - name: Check that a backup can be restored
+        run: |
+          cat >> .env <<'END'
+          COMPOSE_FILE=docker-compose.yml:docker-compose.override.yml:docker-compose.prod.yml
+          SITE_DOMAIN=localhost
+          SITE_OWNER=Test
+          SendGrid__ApiKey=none
+          SendGrid__ContactAddress=test@example.com
+          END
+          docker compose up --detach --wait backup
+          sudo chown -R "$USER" backups
+          tests/restore-test.sh
+      - if: failure()
+        run: docker compose logs

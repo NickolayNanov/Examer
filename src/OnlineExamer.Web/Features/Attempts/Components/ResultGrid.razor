@@ -1,0 +1,12 @@
+<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    @foreach (var attempt in Attempts)
+    {
+        <ResultCard @key="attempt.Id" Attempt="attempt" Href="@($"{ReviewPath}/{attempt.Id}")" />
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<AttemptSummary> Attempts { get; set; } = [];
+
+    [Parameter] public string ReviewPath { get; set; } = "SolvedExams";
+}

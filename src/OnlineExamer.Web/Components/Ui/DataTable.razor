@@ -1,0 +1,27 @@
+@typeparam TItem
+@* A table on wide screens. On phones each row becomes a card, and every cell shows its column name from data-label. *@
+<div class="sm:card sm:overflow-x-auto">
+    <table class="block w-full text-left text-sm sm:table">
+        <thead class="hidden border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600 sm:table-header-group">
+            <tr>@Header</tr>
+        </thead>
+        <tbody class="block space-y-3 sm:table-row-group sm:divide-y sm:divide-slate-100">
+            @foreach (var item in Items)
+            {
+                <tr @key="item" class="card block p-4 sm:table-row sm:border-0 sm:p-0 sm:shadow-none [&>td]:flex [&>td]:flex-wrap [&>td]:items-center [&>td]:justify-between [&>td]:gap-x-3 [&>td]:gap-y-2 [&>td]:py-1.5 [&>td]:before:font-medium [&>td]:before:text-slate-500 [&>td]:before:content-[attr(data-label)] sm:[&>td]:table-cell sm:[&>td]:px-5 sm:[&>td]:py-3 sm:[&>td]:before:hidden">
+                    @Row(item)
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public IEnumerable<TItem> Items { get; set; } = [];
+
+    /// <summary>The th cells.</summary>
+    [Parameter, EditorRequired] public RenderFragment? Header { get; set; }
+
+    /// <summary>The td cells, each with a data-label.</summary>
+    [Parameter, EditorRequired] public RenderFragment<TItem> Row { get; set; } = null!;
+}

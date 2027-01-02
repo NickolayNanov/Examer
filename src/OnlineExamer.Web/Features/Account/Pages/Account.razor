@@ -1,0 +1,11 @@
+@page "/Account"
+@attribute [Authorize]
+@attribute [EnableRateLimiting(Policies.FormPosts)]
+
+<PageMeta NoIndex />
+<PageHeader Title="Моят профил" />
+
+<div class="max-w-xl space-y-6">
+    <ChangePasswordForm />
+    <DeleteAccountForm />
+</div>
