@@ -2,7 +2,7 @@ using OnlineExamer.Application.Exams;
 using OnlineExamer.Application.Exams.Models;
 using OnlineExamer.Domain;
 using OnlineExamer.Infrastructure.Excel;
-using OnlineExamer.Infrastructure.Seeding;
+using OnlineExamer.Tests;
 
 namespace OnlineExamer.UnitTests;
 
@@ -11,14 +11,13 @@ public class SeededExamsTests
     [Fact]
     public void Every_exam_file_is_complete()
     {
-        var assembly = typeof(DatabaseInitializer).Assembly;
-        var files = assembly.GetManifestResourceNames().Where(name => name.EndsWith(".xlsx", StringComparison.Ordinal)).ToList();
-        Assert.True(files.Count > 700);
+        Assert.True(ExamFolder.Files.Count > 700);
 
         var pictures = Path.Combine(AppContext.BaseDirectory, "exam-images");
-        var problems = files.AsParallel().SelectMany(file =>
+        var problems = ExamFolder.Files.AsParallel().SelectMany(path =>
         {
-            using var workbook = assembly.GetManifestResourceStream(file)!;
+            var file = Path.GetFileName(path);
+            using var workbook = File.OpenRead(path);
             var content = new ExamWorkbookReader().Read(workbook);
             var missing = content.Questions
                 .SelectMany(question => new[] { question.ImageUrl, question.SolutionImageUrl })

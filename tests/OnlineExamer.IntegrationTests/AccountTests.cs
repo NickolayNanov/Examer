@@ -10,12 +10,9 @@ public class AccountTests(ExamerApp app)
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task A_new_student_is_signed_in_and_can_sign_out()
+    public async Task A_student_can_sign_out_but_another_site_cannot_do_it_for_them()
     {
-        using var client = Browser.Open(app);
-        var registered = await RegisterAsync(client, $"n{Guid.NewGuid():N}"[..20]);
-        Assert.Equal(HttpStatusCode.Redirect, registered.StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/SolvedExams", Cancellation)).StatusCode);
+        using var client = await Browser.SignInAsync(app, await app.CreateUserAsync());
 
         var forged = await client.PostAsync("/Authentication/Logout", new FormUrlEncodedContent([]), Cancellation);
         Assert.Equal(HttpStatusCode.BadRequest, forged.StatusCode);
@@ -30,7 +27,7 @@ public class AccountTests(ExamerApp app)
     {
         var existing = await app.CreateUserAsync();
         using var client = Browser.Open(app);
-        var response = await RegisterAsync(client, existing.Name);
+        var response = await Browser.RegisterAsync(client, existing.Name, "taken@example.com");
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Contains("заето", WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync(Cancellation)));
     }
@@ -125,13 +122,4 @@ public class AccountTests(ExamerApp app)
             }
         }
     }
-
-    private static Task<HttpResponseMessage> RegisterAsync(HttpClient client, string name) =>
-        Browser.SubmitAsync(client, "/Authentication/Register", "register", new()
-        {
-            ["Input.Email"] = $"{Guid.NewGuid():N}@example.com",
-            ["Input.Username"] = name,
-            ["Input.Password"] = ExamerApp.Password,
-            ["Input.ConfirmPassword"] = ExamerApp.Password,
-        });
 }

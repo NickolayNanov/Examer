@@ -23,7 +23,10 @@ internal static class SearchEngineEndpoints
             HttpRequest request, IConfiguration configuration, IExamCatalogService catalog, CancellationToken cancellationToken) =>
         {
             var exams = await catalog.ListAsync(cancellationToken);
-            var pages = new List<(string Path, DateTime? Changed)> { ("/", null), ("/izpiti", null), ("/kontakti", null) };
+            var pages = new List<(string Path, DateTime? Changed)> 
+            {
+                ("/", null), ("/izpiti", null), ("/kontakti", null), ("/poveritelnost", null),
+            };
             foreach (var subject in exams.GroupBy(exam => exam.SubjectSlug))
             {
                 pages.Add(($"/izpiti/{subject.Key}", subject.Max(exam => exam.CreatedAt)));

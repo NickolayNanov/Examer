@@ -50,10 +50,11 @@ public partial class AccessTests(ExamerApp app)
 
     [Theory]
     [InlineData("/izpiti/geografia/2019/reshi")]
+    [InlineData("/Account")]
     [InlineData("/SolvedExams")]
     [InlineData("/SolvedExams/1")]
     [InlineData("/ExamResults/1")]
-    public async Task Visitors_must_sign_in_to_solve_exams(string address)
+    public async Task Visitors_must_sign_in_to_solve_exams_and_see_their_account(string address)
     {
         using var visitor = Browser.Open(app);
         var response = await visitor.GetAsync(address, Cancellation);

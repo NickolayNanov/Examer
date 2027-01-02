@@ -1,0 +1,13 @@
+<section class="card p-6 sm:p-8">
+    <h2 class="mb-2 text-lg font-semibold">Изтриване на профила</h2>
+    <p class="mb-5 text-sm text-slate-600">Профилът и всичките Ви отговори и резултати се изтриват веднага и не могат да бъдат върнати.</p>
+    <EditForm Model="Input" FormName="delete-account" OnValidSubmit="DeleteAsync" class="space-y-5">
+        <DataAnnotationsValidator />
+        @if (error is not null)
+        {
+            <Alert Kind="AlertKind.Error">@error</Alert>
+        }
+        <TextField Label="Парола за потвърждение" Type="password" @bind-Value="Input.Password" Autocomplete="current-password" />
+        <Button Type="submit" Variant="ButtonVariant.Danger">Изтрий профила завинаги</Button>
+    </EditForm>
+</section>

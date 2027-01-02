@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using OnlineExamer.Application.Common;
-using OnlineExamer.Application.Contact;
+using OnlineExamer.Application.Email;
 using OnlineExamer.Infrastructure.Identity;
 using OnlineExamer.Tests;
 using Testcontainers.PostgreSql;
@@ -22,7 +22,7 @@ public sealed class ExamerApp : WebApplicationFactory<Program>, IAsyncLifetime
 
     private readonly PostgreSqlContainer database = new PostgreSqlBuilder("postgres:18").Build();
 
-    public FakeContactService Contact { get; } = new();
+    public FakeEmailSender Emails { get; } = new();
 
     public async ValueTask InitializeAsync()
     {
@@ -44,10 +44,10 @@ public sealed class ExamerApp : WebApplicationFactory<Program>, IAsyncLifetime
         await using var scope = Services.CreateAsyncScope();
         var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
         var name = $"u{Guid.NewGuid():N}"[..20];
-        var user = new ApplicationUser { UserName = name, Email = $"{name}@example.com" };
+        var user = new ApplicationUser { UserName = name, Email = $"{name}@example.com", EmailConfirmed = true };
         Assert.True((await users.CreateAsync(user, Password)).Succeeded);
         Assert.True((await users.AddToRoleAsync(user, isAdmin ? Roles.Admin : Roles.User)).Succeeded);
-        return new TestUser(user.Id, name, isAdmin);
+        return new TestUser(user.Id, name, user.Email, isAdmin);
     }
 
     /// <summary>Calls a service the way a page does for this user, or for a visitor when it is null.</summary>
@@ -74,8 +74,9 @@ public sealed class ExamerApp : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseEnvironment("Production");
         builder.UseStaticWebAssets();
         builder.UseSetting("ConnectionStrings:DefaultConnection", database.GetConnectionString());
+        builder.UseSetting("ExamFiles:Path", ExamFolder.Path);
         builder.UseSetting("RateLimiting:FormPostsPerMinute", "1000");
         builder.UseSetting("SendGrid:ApiKey", "not-a-real-key");
-        builder.ConfigureTestServices(services => services.AddSingleton<IContactService>(Contact));
+        builder.ConfigureTestServices(services => services.AddSingleton<IEmailSender>(Emails));
     }
 }

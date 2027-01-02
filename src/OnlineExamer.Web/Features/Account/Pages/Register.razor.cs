@@ -1,16 +1,14 @@
 using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
-using OnlineExamer.Application.Common;
-using OnlineExamer.Infrastructure.Identity;
+using OnlineExamer.Application.Accounts;
+using OnlineExamer.Application.Accounts.Models;
 using OnlineExamer.Web.Features.Account.Models;
 
 namespace OnlineExamer.Web.Features.Account.Pages;
 
-public sealed partial class Register(
-    UserManager<ApplicationUser> userManager, SignInManager<ApplicationUser> signInManager, NavigationManager navigation)
+public sealed partial class Register(IRegistrationService registration)
 {
     private IReadOnlyList<string> errors = [];
+    private RegistrationResult? registered;
 
     [SupplyParameterFromForm] private RegisterModel Input { get; set; } = null!;
 
@@ -20,31 +18,15 @@ public sealed partial class Register(
 
     private async Task RegisterAsync()
     {
-        var user = new ApplicationUser { UserName = Input.Username, Email = Input.Email };
-        IdentityResult result;
-        try
+        var result = await registration.RegisterAsync(
+            new NewAccount(Input.Username!, Input.Email!, Input.Password!), LocalUrl.OrHome(ReturnUrl));
+        if (result.Error is null)
         {
-            result = await userManager.CreateAsync(user, Input.Password!);
+            registered = result;
         }
-        catch (DbUpdateException exception) when (exception.IsUniqueViolation())
+        else
         {
-            // Someone registered the same name or address between the check and the save.
-            errors = ["Вече има профил с това потребителско име или тази е-поща."];
-            return;
+            errors = [result.Error];
         }
-
-        if (result.Succeeded)
-        {
-            result = await userManager.AddToRoleAsync(user, Roles.User);
-        }
-
-        if (!result.Succeeded)
-        {
-            errors = [.. result.Errors.Select(error => error.Description)];
-            return;
-        }
-
-        await signInManager.SignInAsync(user, isPersistent: false);
-        navigation.NavigateTo(LocalUrl.OrHome(ReturnUrl));
     }
 }

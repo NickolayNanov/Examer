@@ -2,7 +2,7 @@ using System.Net;
 using System.Text.Json;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
-using OnlineExamer.Application.Contact.Models;
+using OnlineExamer.Application.Email.Models;
 using OnlineExamer.Infrastructure.Email;
 using OnlineExamer.Tests;
 using SendGrid;
@@ -16,6 +16,7 @@ public class SiteTests(ExamerApp app)
     [Theory]
     [InlineData("/", HttpStatusCode.OK)]
     [InlineData("/izpiti/geografia/2019", HttpStatusCode.OK)]
+    [InlineData("/poveritelnost", HttpStatusCode.OK)]
     [InlineData("/health", HttpStatusCode.OK)]
     [InlineData("/no-such-page", HttpStatusCode.NotFound)]
     [InlineData("/izpiti/no-such-subject", HttpStatusCode.NotFound)]
@@ -42,21 +43,29 @@ public class SiteTests(ExamerApp app)
         });
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Contains(new ContactMessage("Ани", "ani@example.com", "Грешка", "Въпрос 3 е грешен."), app.Contact.Messages);
+        var email = Assert.Single(app.Emails.Messages, message => message.Subject == "Грешка");
+        Assert.Equal("ani@example.com", email.ReplyTo);
+        Assert.Contains("Въпрос 3 е грешен.", email.Body);
     }
 
     [Theory]
     [InlineData(HttpStatusCode.Accepted, true)]
     [InlineData(HttpStatusCode.Unauthorized, false)]
-    public async Task Contact_mail_comes_from_our_address_and_escapes_html(HttpStatusCode status, bool succeeds)
+    public async Task Mail_comes_from_our_address_escapes_html_and_is_not_tracked(HttpStatusCode status, bool succeeds)
     {
         var sendGrid = new SendGridStandIn(status);
-        var service = new SendGridContactService(
+        var service = new SendGridEmailSender(
             new SendGridClient(new HttpClient(sendGrid), "key"),
             Options.Create(new SendGridOptions { ContactAddress = "owner@example.com" }),
-            NullLogger<SendGridContactService>.Instance);
+            NullLogger<SendGridEmailSender>.Instance);
 
-        var result = await service.SendAsync(new ContactMessage("Ани", "ani@example.com", "Тема", "<b>здравей</b>"), Cancellation);
+        var result = await service.SendAsync(
+            new EmailMessage("student@example.com", "Тема", "<b>здравей</b>")
+            {
+                ReplyTo = "ani@example.com",
+                Link = new EmailLink("Потвърди", "https://example.com/?a=1&b=2"),
+            },
+            Cancellation);
 
         Assert.Equal(succeeds, result.Succeeded);
         var mail = JsonDocument.Parse(sendGrid.Body).RootElement;
@@ -64,5 +73,7 @@ public class SiteTests(ExamerApp app)
         Assert.Equal("ani@example.com", mail.GetProperty("reply_to").GetProperty("email").GetString());
         var html = mail.GetProperty("content").EnumerateArray().Single(part => part.GetProperty("type").GetString() == "text/html");
         Assert.Contains("&lt;b&gt;", html.GetProperty("value").GetString());
+        Assert.Contains("href=\"https://example.com/?a=1&amp;b=2\"", html.GetProperty("value").GetString());
+        Assert.False(mail.GetProperty("tracking_settings").GetProperty("click_tracking").GetProperty("enable").GetBoolean());
     }
 }

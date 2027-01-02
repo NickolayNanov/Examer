@@ -1,0 +1,29 @@
+@page "/Authentication/ConfirmEmail"
+@attribute [EnableRateLimiting(Policies.FormPosts)]
+
+@* A button, because mail programs open links by themselves to check them. *@
+<AccountCard Title="Потвърждаване на е-пощата" Errors="errors">
+    <ChildContent>
+        @if (isConfirmed)
+        {
+            <div class="space-y-5">
+                <Alert Kind="AlertKind.Success">Е-пощата е потвърдена. Вече можете да влезете.</Alert>
+                <a class="btn btn-primary w-full" href="@navigation.GetUriWithQueryParameters("Authentication/Login", new Dictionary<string, object?> { ["ReturnUrl"] = ReturnUrl })">Вход</a>
+            </div>
+        }
+        else
+        {
+            <form method="post" @formname="confirm-email" @onsubmit="ConfirmAsync" class="space-y-5">
+                <AntiforgeryToken />
+                <p class="text-sm text-slate-600">Натиснете бутона, за да завършите регистрацията си.</p>
+                <Button Type="submit" Class="w-full">Потвърди</Button>
+            </form>
+        }
+    </ChildContent>
+    <Footer>
+        @if (!isConfirmed)
+        {
+            <a class="font-medium text-brand-700 underline" href="Authentication/ResendConfirmation">Искам ново писмо</a>
+        }
+    </Footer>
+</AccountCard>

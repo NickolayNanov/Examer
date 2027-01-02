@@ -11,3 +11,8 @@
 .vscode
 docs
 tests
+data
+backups
+deploy
+**/*.xlsx
+**/*.pdf

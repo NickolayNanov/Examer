@@ -12,10 +12,6 @@
     <ProjectReference Include="..\OnlineExamer.Application\OnlineExamer.Application.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <!-- The exams a new database starts with. They hold the correct answers, so they must never be in wwwroot. -->
-    <EmbeddedResource Include="Seeding\Exams\*.xlsx" LogicalName="%(Filename)%(Extension)" />
-  </ItemGroup>
-  <ItemGroup>
     <InternalsVisibleTo Include="OnlineExamer.UnitTests" />
     <InternalsVisibleTo Include="OnlineExamer.IntegrationTests" />
   </ItemGroup>

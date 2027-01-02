@@ -3,8 +3,10 @@ using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
+using OnlineExamer.Application.Accounts;
 using OnlineExamer.Application.Common;
 using OnlineExamer.Infrastructure.Persistence;
+using OnlineExamer.Web.Infrastructure.Endpoints;
 using OnlineExamer.Web.Infrastructure.Security;
 
 namespace OnlineExamer.Web;
@@ -21,6 +23,7 @@ internal static class DependencyInjection
         services.AddCascadingAuthenticationState();
         services.AddScoped<AuthenticationStateProvider, RevalidatingIdentityStateProvider>();
         services.AddScoped<ICurrentUser, BlazorCurrentUser>();
+        services.AddScoped<IAccountLinks, AccountLinks>();
 
         services.AddAuthentication(IdentityConstants.ApplicationScheme).AddIdentityCookies();
         services.ConfigureApplicationCookie(options =>

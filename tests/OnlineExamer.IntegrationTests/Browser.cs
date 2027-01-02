@@ -24,6 +24,18 @@ internal static partial class Browser
     public static Task<HttpResponseMessage> SignInAsync(HttpClient client, string name, string password, string query = "") =>
         SubmitAsync(client, $"/Authentication/Login{query}", "login", new() { ["Input.Username"] = name, ["Input.Password"] = password });
 
+    public static Task<HttpResponseMessage> RegisterAsync(HttpClient client, string name, string email, string query = "") =>
+        SubmitAsync(client, $"/Authentication/Register{query}", "register", new()
+        {
+            ["Input.Email"] = email,
+            ["Input.Username"] = name,
+            ["Input.Password"] = ExamerApp.Password,
+            ["Input.ConfirmPassword"] = ExamerApp.Password,
+        });
+
+    public static async Task<string> TextAsync(HttpResponseMessage response) =>
+        WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync(Cancellation));
+
     public static async Task<HttpResponseMessage> SubmitAsync(
         HttpClient client, string page, string form, Dictionary<string, string> fields, string? target = null)
     {

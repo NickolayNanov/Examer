@@ -4,6 +4,7 @@
         <NavLink class="nav-link" href="izpiti"><Icon Name="book" />Матури по предмети</NavLink>
         <AuthorizeView>
             <NavLink class="nav-link" href="SolvedExams"><Icon Name="history" />Решавани изпити</NavLink>
+            <NavLink class="nav-link" href="Account"><Icon Name="user" />Моят профил</NavLink>
         </AuthorizeView>
         <NavLink class="nav-link" href="kontakti"><Icon Name="mail" />Контакти</NavLink>
         <AuthorizeView Policy="@Policies.Admin">
@@ -29,5 +30,6 @@
                 </div>
             </NotAuthorized>
         </AuthorizeView>
+        <a href="poveritelnost" class="mt-3 block text-center text-sm text-slate-600 hover:underline">Поверителност</a>
     </div>
 </nav>

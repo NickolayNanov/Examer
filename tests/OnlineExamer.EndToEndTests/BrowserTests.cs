@@ -227,13 +227,5 @@ public sealed class BrowserTests(ExamerApp app) : IAsyncLifetime
         await Expect(page.GetByText("Вашият резултат")).ToBeVisibleAsync();
     }
 
-    private static byte[] SeedFile(string name)
-    {
-        var assembly = typeof(Infrastructure.DependencyInjection).Assembly;
-        var resource = assembly.GetManifestResourceNames().Single(resource => resource.EndsWith(name, StringComparison.Ordinal));
-        using var stream = assembly.GetManifestResourceStream(resource)!;
-        using var content = new MemoryStream();
-        stream.CopyTo(content);
-        return content.ToArray();
-    }
+    private static byte[] SeedFile(string name) => File.ReadAllBytes(ExamFolder.File(name));
 }

@@ -3,8 +3,10 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using OnlineExamer.Application.Accounts;
 using OnlineExamer.Application.Common;
 using OnlineExamer.Application.Contact;
+using OnlineExamer.Application.Email;
 using OnlineExamer.Application.Exams;
 using OnlineExamer.Application.Users;
 using OnlineExamer.Infrastructure.Email;
@@ -30,6 +32,7 @@ public static class DependencyInjection
 
         services.AddIdentityCore<ApplicationUser>(options =>
             {
+                options.SignIn.RequireConfirmedEmail = true;
                 options.User.RequireUniqueEmail = true;
                 options.User.AllowedUserNameCharacters = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
                 options.Password.RequiredLength = 8;
@@ -41,8 +44,18 @@ public static class DependencyInjection
             .AddRoles<IdentityRole>()
             .AddEntityFrameworkStores<ExamerDbContext>()
             .AddErrorDescriber<BulgarianIdentityErrorDescriber>()
-            .AddSignInManager();
+            .AddSignInManager()
+            .AddDefaultTokenProviders();
+        services.AddMemoryCache();
+        services.AddSingleton<EmailCooldown>();
+        services.AddScoped<AccountEmails>();
+        services.AddScoped<IRegistrationService, RegistrationService>();
+        services.AddScoped<IPasswordService, PasswordService>();
+        services.AddScoped<IAccountDeletionService, AccountDeletionService>();
         services.AddScoped<IUserAdminService, UserAdminService>();
+
+        services.Configure<ExamFilesOptions>(configuration.GetSection("ExamFiles"));
+        services.AddScoped<ExamFileLoader>();
         services.AddScoped<DatabaseInitializer>();
 
         services.AddSingleton<IExamWorkbookReader, ExamWorkbookReader>();
@@ -50,7 +63,15 @@ public static class DependencyInjection
         services.Configure<SendGridOptions>(configuration.GetSection("SendGrid"));
         services.AddSingleton<ISendGridClient>(provider =>
             new SendGridClient(provider.GetRequiredService<IOptions<SendGridOptions>>().Value.ApiKey));
-        services.AddScoped<IContactService, SendGridContactService>();
+        services.AddScoped<IContactService, EmailContactService>();
+        if (configuration.GetValue("Email:WriteToLog", false))
+        {
+            services.AddSingleton<IEmailSender, LogEmailSender>();
+        }
+        else
+        {
+            services.AddSingleton<IEmailSender, SendGridEmailSender>();
+        }
 
         services.Configure<CloudinaryOptions>(configuration.GetSection("Cloudinary"));
         services.AddSingleton<IImageUploader, CloudinaryImageUploader>();

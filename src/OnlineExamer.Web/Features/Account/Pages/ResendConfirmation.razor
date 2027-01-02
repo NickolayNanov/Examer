@@ -1,0 +1,9 @@
+@page "/Authentication/ResendConfirmation"
+@attribute [EnableRateLimiting(Policies.FormPosts)]
+@using OnlineExamer.Application.Accounts
+@inject IRegistrationService Registration
+
+<EmailForm Title="Ново писмо за потвърждение"
+           Description="Въведете е-пощата, с която се регистрирахте, и ще получите нова връзка за потвърждение."
+           SentMessage="Ако има непотвърден профил с тази е-поща, изпратихме нова връзка."
+           SendAsync="email => Registration.ResendConfirmationAsync(email)" />

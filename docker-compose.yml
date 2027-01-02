@@ -1,14 +1,13 @@
+# The services that every computer runs. See docker-compose.override.yml for your own computer and docker-compose.prod.yml
+# for a server.
 name: examer
 
 services:
   web:
     build: .
-    ports:
-      - "127.0.0.1:${WEB_PORT:-8080}:8080"
     environment:
       ConnectionStrings__DefaultConnection: Host=db;Database=examer;Username=examer;Password=${POSTGRES_PASSWORD}
-      Site__Url: ${SITE_URL:-}
-      # The port is open only to this machine, so only a reverse proxy here can send these headers.
+      # Other computers can reach the app only through a reverse proxy, so these headers can be trusted.
       ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
     volumes:
       - app-keys:/keys

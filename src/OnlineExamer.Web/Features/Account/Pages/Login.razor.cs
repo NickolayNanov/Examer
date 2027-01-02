@@ -8,6 +8,7 @@ namespace OnlineExamer.Web.Features.Account.Pages;
 public sealed partial class Login(SignInManager<ApplicationUser> signInManager, NavigationManager navigation)
 {
     private IReadOnlyList<string> errors = [];
+    private bool needsConfirmation;
 
     [SupplyParameterFromForm] private LoginModel Input { get; set; } = null!;
 
@@ -22,6 +23,10 @@ public sealed partial class Login(SignInManager<ApplicationUser> signInManager, 
         if (result.Succeeded)
         {
             navigation.NavigateTo(LocalUrl.OrHome(ReturnUrl));
+        }
+        else if (result.IsNotAllowed)
+        {
+            needsConfirmation = true;
         }
         else
         {

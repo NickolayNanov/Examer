@@ -12,10 +12,13 @@ cp .env.example .env     # then set a password in .env
 docker compose up --build
 ```
 
-Open <http://localhost:8080>. The first start creates the database, the subjects, the past exams in
-`src/OnlineExamer.Infrastructure/Seeding/Exams` and the first admin (see `DatabaseInitializer.cs`).
+Open <http://localhost:8080>. The first start creates the database, the subjects, the past exams in `data/exams` and the first
+admin (see `DatabaseInitializer.cs`). Emails are not sent here. To read one, such as the link that confirms a new account, run
+`docker compose logs web`.
 
 `docker compose down` stops it and keeps the data. `docker compose down -v` also deletes the data.
+
+To put the site online, see [docs/deploy.md](docs/deploy.md).
 
 ## Work on it
 
@@ -63,7 +66,9 @@ dotnet ef migrations add <Name> --project src/OnlineExamer.Infrastructure --star
 | `src/OnlineExamer.Infrastructure` | Database, accounts, Excel, email and the starting data |
 | `src/OnlineExamer.Web/Components` | Layout and reusable components |
 | `src/OnlineExamer.Web/Features` | The pages, one folder for each feature, with `Pages`, `Components` and `Models` inside |
-| `docs/exam-papers` | The original exam papers as PDF |
+| `data/exams` | The past exams as Excel files. They are not in the image |
+| `deploy` | HTTPS, backups and scripts for the server. See [docs/deploy.md](docs/deploy.md) |
+| `docs/exam-papers` | The original exam papers as PDF. They are not in the image |
 
 Each class, interface and enum has its own file, named after it. What a service returns or takes is in the `Models` folder next
 to it. Components with logic keep it in a `.razor.cs` file. A short `@code` block is only for parameters and small helpers.
@@ -114,11 +119,14 @@ each part in that case, put only the labels in F (`А)`, `Б)`). An open questio
 
 ## Past exams
 
-`src/OnlineExamer.Infrastructure/Seeding/Exams` has the matura exams from 2009 to 2026 as Excel files, and
-`src/OnlineExamer.Web/exam-images` has their pictures. At startup the app loads the files that are new or changed, so
-the first start takes about half a minute longer. A changed file updates its exam and keeps the students' answers. An exam
-that an admin deletes does not come back. To add an exam for
-everyone, put its file in that folder.
+`data/exams` has the matura exams from 2009 to 2026 as Excel files, and `src/OnlineExamer.Web/exam-images` has their pictures.
+The files hold the correct answers and are not part of the app: it reads them from the folder in `ExamFiles:Path` at startup and
+keeps the exams in the database. Your own computer does that by itself. On a server they are
+[loaded once](docs/deploy.md#4-load-the-exams-once).
+
+Only new and changed files are loaded, so the first start takes about half a minute longer. A changed file updates its exam and
+keeps the students' answers. An exam that an admin deletes does not come back. To add an exam for everyone, put its file in that
+folder.
 
 The questions and the answers come from the papers on the
 [ministry's page](https://www.mon.bg/obshto-obrazovanie/darzhavni-zrelostni-izpiti-dzi/izpitni-materiali-za-dzi-po-predmeti/).
@@ -132,11 +140,17 @@ Any value in `appsettings.json` can be replaced with an environment variable, su
 | Setting | Meaning |
 | --- | --- |
 | `ConnectionStrings:DefaultConnection` | PostgreSQL connection |
-| `SendGrid:ApiKey`, `SendGrid:ContactAddress` | The contact form sends mail to and from this address, which must be a verified sender in SendGrid |
+| `SendGrid:ApiKey`, `SendGrid:ContactAddress` | All mail comes from this address, which must be a verified sender in SendGrid. The contact messages also go to it |
+| `Email:WriteToLog` | `true` writes emails to the log instead of sending them. Only for your own computer |
+| `ExamFiles:Path` | Folder with the Excel files to load at startup. Empty: use the exams in the database |
 | `Cloudinary:*` | Account for image uploads |
 | `DataProtection:KeysPath` | Folder for the keys that protect sign-in cookies |
-| `Site:Url` | Public address, such as `https://example.com`, for the sitemap, canonical addresses and link previews. In Docker, set `SITE_URL` in `.env` |
+| `Site:Url` | Public address, such as `https://example.com`, for the links in emails, the sitemap, canonical addresses and link previews |
+| `Site:Owner` | Who the privacy page names as responsible for the personal data |
 | `RateLimiting:FormPostsPerMinute` | Sign-in, registration and contact posts allowed per visitor and page. Default 10 |
 
-To publish the site, put a reverse proxy with HTTPS in front of it. The proxy must send `X-Forwarded-For` and
-`X-Forwarded-Proto`, or all visitors share one limit for form posts.
+### Secrets
+
+Keep keys and passwords out of `appsettings.json`, because it is in git. During development use
+`dotnet user-secrets set "SendGrid:ApiKey" "<key>" --project src/OnlineExamer.Web`, which saves them outside the repository.
+In Docker put them in `.env`, which git ignores.

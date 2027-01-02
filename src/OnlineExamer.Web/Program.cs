@@ -46,4 +46,10 @@ await using (var scope = app.Services.CreateAsyncScope())
     await scope.ServiceProvider.GetRequiredService<DatabaseInitializer>().InitializeAsync();
 }
 
+// The start above loads the exam files if there is a folder with them. This is for loading them without starting the site.
+if (args.Contains("--load-exams"))
+{
+    return;
+}
+
 await app.RunAsync();

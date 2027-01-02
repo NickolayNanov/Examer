@@ -19,11 +19,11 @@ public class ExamAdminTests(ExamerApp app)
     public async Task A_new_database_has_every_exam_and_importing_one_again_adds_nothing()
     {
         var admin = await app.CreateUserAsync(isAdmin: true);
-        var again = await ImportAsync(admin, SeedFile("Български език_2019_август.xlsx"), replace: false);
+        var again = await ImportAsync(admin, "Български език_2019_август.xlsx", replace: false);
         Assert.Equal((ImportStatus.ExamExists, "2019 г., август"), (again.Status, again.Label));
 
         var exams = await ListAsync(admin);
-        Assert.InRange(exams.Count, SeedFiles.Count - 1, SeedFiles.Count + 2); // Other tests add some for a while and delete one.
+        Assert.InRange(exams.Count, ExamFolder.Files.Count - 1, ExamFolder.Files.Count + 2); // Other tests add some for a while and delete one.
         Assert.All(exams, exam => Assert.NotEqual(0, exam.QuestionCount));
     }
 
@@ -50,7 +50,7 @@ public class ExamAdminTests(ExamerApp app)
         var student = await app.CreateUserAsync();
         var attempt = await StartAsync(student, "geografia", "2014");
 
-        var result = await ImportAsync(admin, SeedFile("География_2014.xlsx"), replace: true);
+        var result = await ImportAsync(admin, "География_2014.xlsx", replace: true);
 
         Assert.Equal((ImportStatus.Imported, 39), (result.Status, result.QuestionCount));
         Assert.NotEqual(attempt!.Id, (await StartAsync(student, "geografia", "2014"))!.Id);
@@ -86,14 +86,9 @@ public class ExamAdminTests(ExamerApp app)
         Assert.Null(await app.AsAsync<IAttemptService, AttemptResult?>(admin, service => service.GetResultAsync(attempt.Id, Cancellation)));
     }
 
-    private static string SeedFile(string name) => SeedFiles.Single(file => file == name);
-
-    private static List<string> SeedFiles =>
-        [.. typeof(DatabaseInitializer).Assembly.GetManifestResourceNames().Where(name => name.EndsWith(".xlsx", StringComparison.Ordinal))];
-
     private async Task<ImportResult> ImportAsync(TestUser admin, string file, bool replace)
     {
-        await using var workbook = typeof(DatabaseInitializer).Assembly.GetManifestResourceStream(file)!;
+        await using var workbook = File.OpenRead(ExamFolder.File(file));
         return await app.AsAsync<IExamAdminService, ImportResult>(
             admin, service => service.ImportAsync(workbook, file, replace, Cancellation));
     }

@@ -4,6 +4,8 @@ namespace OnlineExamer.Infrastructure.Identity;
 
 internal sealed class BulgarianIdentityErrorDescriber : IdentityErrorDescriber
 {
+    public const string InvalidLink = "Връзката е невалидна или е изтекла. Поискайте нова.";
+
     public override IdentityError DefaultError() => Error(nameof(DefaultError), "Възникна грешка. Опитайте отново.");
 
     public override IdentityError ConcurrencyFailure() =>
@@ -22,6 +24,10 @@ internal sealed class BulgarianIdentityErrorDescriber : IdentityErrorDescriber
 
     public override IdentityError PasswordTooShort(int length) =>
         Error(nameof(PasswordTooShort), $"Паролата трябва да е поне {length} символа.");
+
+    public override IdentityError PasswordMismatch() => Error(nameof(PasswordMismatch), "Грешна текуща парола.");
+
+    public override IdentityError InvalidToken() => Error(nameof(InvalidToken), InvalidLink);
 
     private static IdentityError Error(string code, string description) => new() { Code = code, Description = description };
 }

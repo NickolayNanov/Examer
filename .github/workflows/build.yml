@@ -42,5 +42,10 @@ jobs:
           echo "$files"
           echo "$files" | grep -q blazor.web
           for file in $files; do curl --fail --silent --show-error --output /dev/null "http://localhost:8080/$file"; done
+      - name: Check that no exam file is in the image
+        run: |
+          files=$(docker compose exec -T web find /app \( -name '*.xlsx' -o -name '*.pdf' \))
+          echo "$files"
+          test -z "$files"
       - if: failure()
         run: docker compose logs

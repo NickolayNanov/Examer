@@ -4,4 +4,4 @@ using OnlineExamer.Tests;
 
 namespace OnlineExamer.Tests;
 
-public sealed record TestUser(string Id, string Name, bool IsAdmin);
+public sealed record TestUser(string Id, string Name, string Email, bool IsAdmin);
