@@ -11,7 +11,7 @@ public class ExamRoomTests
     {
         var room = new ExamRoom(1, clock);
         Assert.True(room.TryReserve("first"));
-        room.Enter("first");
+        Assert.True(room.TryEnter("first"));
         Assert.False(room.TryReserve("second"));
 
         room.Leave();
@@ -36,12 +36,50 @@ public class ExamRoomTests
         var room = new ExamRoom(10, clock);
         for (var i = 0; i < 10; i++)
         {
-            room.Enter($"student {i}");
+            Assert.True(room.TryReserve($"student {i}"));
+            Assert.True(room.TryEnter($"student {i}"));
         }
 
         Assert.False(room.TryReserve("new"));
         Assert.True(room.TryReserve("returning", isReturning: true));
         Assert.False(room.TryReserve("another returning", isReturning: true));
+    }
+
+    [Fact]
+    public void Two_tabs_of_one_student_share_one_reservation()
+    {
+        var room = new ExamRoom(1, clock);
+        Assert.True(room.TryReserve("student"));
+        Assert.True(room.TryReserve("student"));
+
+        Assert.True(room.TryEnter("student"));
+        Assert.False(room.TryEnter("student"));
+
+        room.Leave();
+        Assert.True(room.TryEnter("student"));
+    }
+
+    [Fact]
+    public void A_late_browser_does_not_get_a_seat_that_someone_else_took()
+    {
+        var room = new ExamRoom(1, clock);
+        Assert.True(room.TryReserve("late"));
+        clock.Advance(TimeSpan.FromMinutes(1));
+        Assert.True(room.TryReserve("next"));
+
+        Assert.False(room.TryEnter("late"));
+        Assert.True(room.TryEnter("next"));
+        Assert.False(room.TryEnter("late"));
+    }
+
+    [Fact]
+    public void A_late_browser_gets_in_when_there_is_still_a_seat()
+    {
+        var room = new ExamRoom(1, clock);
+        Assert.True(room.TryReserve("late"));
+        clock.Advance(TimeSpan.FromMinutes(1));
+
+        Assert.True(room.TryEnter("late"));
     }
 
     [Fact]
@@ -51,9 +89,8 @@ public class ExamRoomTests
         var admitted = 0;
         Parallel.For(0, 1000, i =>
         {
-            if (room.TryReserve($"student {i}"))
+            if (room.TryReserve($"student {i}") && room.TryEnter($"student {i}"))
             {
-                room.Enter($"student {i}");
                 Interlocked.Increment(ref admitted);
             }
         });

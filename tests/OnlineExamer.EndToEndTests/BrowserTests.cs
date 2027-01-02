@@ -1,6 +1,9 @@
 using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
 using OnlineExamer.Tests;
+using OnlineExamer.Web.Features.Exams;
 using static Microsoft.Playwright.Assertions;
 
 namespace OnlineExamer.EndToEndTests;
@@ -132,6 +135,35 @@ public sealed class BrowserTests(ExamerApp app) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_browser_that_connects_too_late_waits_for_a_seat()
+    {
+        await using var small = app.WithWebHostBuilder(builder => builder.UseSetting("OpenExams:Limit", "1"));
+        small.UseKestrel(0);
+        small.StartServer();
+        var address = small.ClientOptions.BaseAddress.ToString();
+        var room = small.Services.GetRequiredService<ExamRoom>();
+        var user = await app.CreateUserAsync();
+        var page = await SignInAsync(user, address);
+
+        // The script that connects the browser arrives only after another tab took the seat.
+        var seatIsTaken = new TaskCompletionSource();
+        await page.RouteAsync("**/blazor.web*.js", async route =>
+        {
+            await seatIsTaken.Task;
+            await route.ContinueAsync();
+        });
+        await page.GotoAsync(address + "izpiti/geografia/2017/reshi", new() { WaitUntil = WaitUntilState.Commit });
+        await Expect(Option(page, 0, 0)).ToBeDisabledAsync();
+        Assert.True(room.TryEnter(user.Id));
+        seatIsTaken.SetResult();
+        await Expect(page.GetByText("В момента няма свободни места")).ToBeVisibleAsync();
+
+        room.Leave();
+        await page.GetByRole(AriaRole.Link, new() { Name = "Опитай отново" }).ClickAsync();
+        await Expect(Option(page, 0, 0)).ToBeEnabledAsync();
+    }
+
+    [Fact]
     public async Task Answers_survive_a_connection_that_was_gone_for_long()
     {
         var page = await SignInAsync(await app.CreateUserAsync());
@@ -190,12 +222,12 @@ public sealed class BrowserTests(ExamerApp app) : IAsyncLifetime
         Assert.True(errors.Count == 0, string.Join(Environment.NewLine, errors));
     }
 
-    private async Task<IPage> SignInAsync(TestUser user)
+    private async Task<IPage> SignInAsync(TestUser user, string? address = null)
     {
         var context = await browser.NewContextAsync();
         context.SetDefaultTimeout(10_000);
         var page = await context.NewPageAsync();
-        await page.GotoAsync(Address + "Authentication/Login");
+        await page.GotoAsync((address ?? Address) + "Authentication/Login");
         await page.GetByLabel("Потребителско име").FillAsync(user.Name);
         await page.GetByLabel("Парола").FillAsync(ExamerApp.Password);
         await page.GetByRole(AriaRole.Main).GetByRole(AriaRole.Button, new() { Name = "Вход" }).ClickAsync();

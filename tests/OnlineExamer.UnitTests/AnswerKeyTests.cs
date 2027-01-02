@@ -42,6 +42,9 @@ public class AnswerKeyTests
     [InlineData("1 ; 3 ; 4", "1, 1, 1", 1)]
     [InlineData("1 ; 3 ; 4", "1, 2, 3, 4, 5", 0)]
     [InlineData("килийно ; XVI век | 16 век", "16 век, килийно", 3)]
+    [InlineData("a | b | c ; a | b ; a", "a; b; c", 3)] // Each fits another item, in any order.
+    [InlineData("a | b | c ; a | b ; a", "c; b; a", 3)]
+    [InlineData("a | b ; a ; c", "b; b; c", 2)]
     [InlineData("2 > 1 > 3", "2, 1, 3", 3)]
     [InlineData("2 > 1 > 3", "1, 2, 3", 0)]
     [InlineData("1 ; 2 ; 3 ; 4 ; 5 ; 6", "1", 1)] // Half a point goes up.

@@ -1,6 +1,10 @@
 @implements IDisposable
 
-@if (Attempt is null)
+@if (isRoomFull)
+{
+    <NoFreeSeats Subject="@Subject" Exam="@Exam" />
+}
+else if (Attempt is null)
 {
     <Loading />
 }

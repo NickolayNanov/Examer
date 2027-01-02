@@ -18,6 +18,8 @@ public sealed class ExamRoom(int seats, TimeProvider timeProvider)
     /// <summary>The few extra seats let students come back to an exam that they started, such as after a reload.</summary>
     private int SeatsForReturning => seats + (seats / 10);
 
+    private int TakenSeats => openExams + reservations.Count;
+
     /// <summary>The number of exams that fit in the memory that the app may use.</summary>
     public static int SeatsInMemory() =>
         (int)(GC.GetGCMemoryInfo().TotalAvailableMemoryBytes / (MegabytesPerExam * 1024 * 1024));
@@ -27,42 +29,57 @@ public sealed class ExamRoom(int seats, TimeProvider timeProvider)
     {
         lock (padlock)
         {
-            var now = timeProvider.GetUtcNow();
-            foreach (var (otherId, expiresAt) in reservations)
-            {
-                if (expiresAt <= now)
-                {
-                    reservations.Remove(otherId);
-                }
-            }
+            RemoveExpiredReservations();
 
             // A student who loads the page again keeps the same reservation.
             reservations.Remove(userId);
-            if (openExams + reservations.Count >= (isReturning ? SeatsForReturning : seats))
+            if (TakenSeats >= (isReturning ? SeatsForReturning : seats))
             {
                 return false;
             }
 
-            reservations[userId] = now + ReservationTime;
+            reservations[userId] = timeProvider.GetUtcNow() + ReservationTime;
             return true;
         }
     }
 
-    /// <summary>The browser connected, so the reservation becomes an open exam.</summary>
-    public void Enter(string userId)
+    /// <summary>
+    /// The browser connected, so the reservation becomes an open exam. Without one, because it expired or another tab used
+    /// it, there must still be a seat for a returning student. False when there is none.
+    /// </summary>
+    public bool TryEnter(string userId)
     {
         lock (padlock)
         {
-            reservations.Remove(userId);
+            RemoveExpiredReservations();
+            if (!reservations.Remove(userId) && TakenSeats >= SeatsForReturning)
+            {
+                return false;
+            }
+
             openExams++;
+            return true;
         }
     }
 
+    /// <summary>Only for an exam that entered.</summary>
     public void Leave()
     {
         lock (padlock)
         {
             openExams--;
+        }
+    }
+
+    private void RemoveExpiredReservations()
+    {
+        var now = timeProvider.GetUtcNow();
+        foreach (var (userId, expiresAt) in reservations)
+        {
+            if (expiresAt <= now)
+            {
+                reservations.Remove(userId);
+            }
         }
     }
 }

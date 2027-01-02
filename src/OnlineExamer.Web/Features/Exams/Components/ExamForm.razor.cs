@@ -20,6 +20,7 @@ public sealed partial class ExamForm(
     private readonly SemaphoreSlim saveLock = new(1, 1);
 
     private bool isInRoom;
+    private bool isRoomFull;
     private bool isSaveScheduled;
     private bool confirming;
     private bool submitting;
@@ -58,8 +59,12 @@ public sealed partial class ExamForm(
         if (RendererInfo.IsInteractive)
         {
             var user = await currentUser.RequireUserAsync();
-            room.Enter(user.Id);
-            isInRoom = true;
+            isInRoom = room.TryEnter(user.Id);
+            isRoomFull = !isInRoom;
+            if (isRoomFull)
+            {
+                return;
+            }
         }
 
         Attempt ??= await attempts.StartOrResumeAsync(Subject, Exam);

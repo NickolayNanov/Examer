@@ -8,7 +8,5 @@
 else
 {
     <PageMeta NoIndex />
-    <PageHeader Title="В момента няма свободни места" BackHref="@($"izpiti/{Subject}/{Exam}")" BackText="За изпита"
-                Description="Много ученици решават изпити в този момент. Изчакайте няколко минути и опитайте отново." />
-    <a href="@($"izpiti/{Subject}/{Exam}/reshi")" class="btn btn-primary">Опитай отново</a>
+    <NoFreeSeats Subject="@Subject" Exam="@Exam" />
 }

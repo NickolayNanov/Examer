@@ -56,13 +56,32 @@ public sealed partial class AnswerKeyPart
             return 0;
         }
 
-        var left = accepted.ToList();
-        return answers.Count(answer => left.FindIndex(variants => IsAccepted(variants, answer)) is >= 0 and var index && Remove(index));
+        return CountMatches(answers);
+    }
 
-        bool Remove(int index)
+    /// <summary>
+    /// The most answers that can each have an item of their own. An answer can fit several items, so an earlier one moves
+    /// to another item when that makes room for the next.
+    /// </summary>
+    private int CountMatches(string[] answers)
+    {
+        var answerOfItem = new string?[Items.Count];
+        return answers.Count(answer => FindItem(answer, []));
+
+        bool FindItem(string answer, HashSet<int> tried)
         {
-            left.RemoveAt(index);
-            return true;
+            for (var item = 0; item < answerOfItem.Length; item++)
+            {
+                if (IsAccepted(accepted[item], answer)
+                    && tried.Add(item)
+                    && (answerOfItem[item] is not { } earlier || FindItem(earlier, tried)))
+                {
+                    answerOfItem[item] = answer;
+                    return true;
+                }
+            }
+
+            return false;
         }
     }
 
