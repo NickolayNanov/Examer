@@ -2,6 +2,18 @@
 
 This runs the site on one Linux server with Docker. HTTPS certificates and daily backups are automatic. Do the steps in order.
 
+**These steps are for a new installation.** They start with an empty PostgreSQL database. Nothing is moved from the old version of
+the site, which used SQL Server:
+
+| In the old database | After these steps |
+| --- | --- |
+| Users, passwords and roles | Not there. Students register again, and the first admin gives others the Admin role |
+| Solved exams and results | Not there |
+| Exams added or changed by an admin | Not there. Only the exams in `data/exams` are loaded |
+
+If an old installation has data that matters, keep its database and don't switch to this version yet. Moving the data needs a
+separate migration, which does not exist.
+
 ## Before you start
 
 - A server with at least 2 GB of memory, [Docker](https://docs.docker.com/engine/install/) and open ports 80 and 443.
@@ -86,7 +98,7 @@ sudo ls backups
 deploy/restore.sh examer-2027-01-31-030000.dump
 ```
 
-It first saves the current database next to the others, and changes nothing if the restore fails. Accounts that were deleted
+It first saves the current database next to the others, and changes nothing if the restore fails. A damaged backup is refused before the site stops. Accounts that were deleted
 after the backup come back, so delete them again. Files named `before-restore-…` are not deleted by themselves. Delete them
 when you no longer need them.
 
