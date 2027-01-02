@@ -46,6 +46,15 @@ public class AccountTests(ExamerApp app)
     }
 
     [Fact]
+    public async Task A_student_can_sign_in_with_the_email()
+    {
+        var user = await app.CreateUserAsync();
+        using var client = Browser.Open(app);
+        Assert.Equal(HttpStatusCode.OK, (await Browser.SignInAsync(client, user.Email, "wrong password")).StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, (await Browser.SignInAsync(client, $" {user.Email.ToUpperInvariant()} ", ExamerApp.Password)).StatusCode);
+    }
+
+    [Fact]
     public async Task Five_wrong_passwords_lock_the_account()
     {
         var user = await app.CreateUserAsync();

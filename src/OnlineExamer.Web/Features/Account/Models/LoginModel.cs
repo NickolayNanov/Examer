@@ -4,7 +4,7 @@ namespace OnlineExamer.Web.Features.Account.Models;
 
 public sealed class LoginModel
 {
-    [Required(ErrorMessage = "Въведете потребителско име.")]
+    [Required(ErrorMessage = "Въведете потребителско име или е-поща.")]
     public string? Username { get; set; }
 
     [Required(ErrorMessage = "Въведете парола.")]

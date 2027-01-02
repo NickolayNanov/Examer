@@ -14,7 +14,7 @@
         }
         <EditForm Model="Input" FormName="login" OnValidSubmit="LoginAsync" class="space-y-5">
             <DataAnnotationsValidator />
-            <TextField Label="Потребителско име" @bind-Value="Input.Username" Autocomplete="username" />
+            <TextField Label="Потребителско име или е-поща" @bind-Value="Input.Username" Autocomplete="username" />
             <TextField Label="Парола" Type="password" @bind-Value="Input.Password" Autocomplete="current-password" />
             <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
                 <label class="flex items-center gap-2 text-slate-700">
