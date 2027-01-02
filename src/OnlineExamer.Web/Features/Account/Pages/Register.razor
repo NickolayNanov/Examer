@@ -1,5 +1,5 @@
 @page "/Authentication/Register"
-@attribute [EnableRateLimiting(Policies.FormPosts)]
+@attribute [EnableRateLimiting(Policies.ClassFormPosts)]
 
 <AccountCard Title="@(registered is null ? "Регистрация" : "Потвърдете е-пощата си")" Errors="errors">
     <ChildContent>

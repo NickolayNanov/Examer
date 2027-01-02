@@ -1,6 +1,8 @@
 # For a server. See docs/deploy.md.
 services:
   web:
+    # The number of students who can solve exams at once follows from this.
+    mem_limit: ${WEB_MEMORY:-1400m}
     environment:
       AllowedHosts: ${SITE_DOMAIN}
       Site__Url: https://${SITE_DOMAIN}

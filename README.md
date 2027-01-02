@@ -148,7 +148,9 @@ Any value in `appsettings.json` can be replaced with an environment variable, su
 | `DataProtection:KeysPath` | Folder for the keys that protect sign-in cookies |
 | `Site:Url` | Public address, such as `https://example.com`, for the links in emails, the sitemap, canonical addresses and link previews |
 | `Site:Owner` | Who the privacy page names as responsible for the personal data |
-| `RateLimiting:FormPostsPerMinute` | Sign-in, registration and contact posts allowed per visitor and page. Default 10 |
+| `RateLimiting:FormPostsPerMinute` | Contact, password and email posts allowed per address and page. Default 10 |
+| `RateLimiting:ClassFormPostsPerMinute` | The same for sign-in, registration and confirming an email, which a whole class does at once from one address. Default 100 |
+| `OpenExams:Limit` | Exams that can be open at once. Others are asked to try later. Empty: as many as fit in the memory of the app |
 
 ### Secrets
 

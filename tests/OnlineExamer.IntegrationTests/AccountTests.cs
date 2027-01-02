@@ -63,7 +63,7 @@ public class AccountTests(ExamerApp app)
     [Fact]
     public async Task Too_many_form_posts_are_refused()
     {
-        await using var limited = app.WithWebHostBuilder(builder => builder.UseSetting("RateLimiting:FormPostsPerMinute", "2"));
+        await using var limited = app.WithWebHostBuilder(builder => builder.UseSetting("RateLimiting:ClassFormPostsPerMinute", "2"));
         limited.UseKestrel(0);
         limited.StartServer();
         using var client = Browser.Open(limited);

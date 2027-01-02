@@ -69,6 +69,17 @@ rm -r ~/exams
 
 Do the same when the files change. Only new and changed ones are loaded, and the results of the students stay.
 
+## Memory and the number of students
+
+Each open exam takes about 1 MB of memory. When the memory for the app is nearly used, new students see a page that asks them to
+try again in a few minutes, and those who already started can go on. Set the memory in `.env` with `WEB_MEMORY` and leave the
+rest for the database and the system:
+
+| Server | `WEB_MEMORY` | Exams open at once |
+| --- | --- | --- |
+| 2 GB | `1400m` (default) | About 840 |
+| 4 GB | `3000m` | About 1,800 |
+
 ## Update
 
 ```sh

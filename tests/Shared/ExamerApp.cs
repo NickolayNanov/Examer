@@ -79,6 +79,7 @@ public sealed class ExamerApp : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("ConnectionStrings:DefaultConnection", database.GetConnectionString());
         builder.UseSetting("ExamFiles:Path", ExamFiles);
         builder.UseSetting("RateLimiting:FormPostsPerMinute", "1000");
+        builder.UseSetting("RateLimiting:ClassFormPostsPerMinute", "1000");
         builder.UseSetting("SendGrid:ApiKey", "not-a-real-key");
         builder.ConfigureTestServices(services => services.AddSingleton<IEmailSender>(Emails));
     }

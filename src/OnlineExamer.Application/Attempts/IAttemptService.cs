@@ -5,6 +5,9 @@ namespace OnlineExamer.Application.Attempts;
 
 public interface IAttemptService
 {
+    /// <summary>Whether the student started this exam and has not submitted it.</summary>
+    Task<bool> HasOpenAsync(string subjectSlug, string examSlug, CancellationToken cancellationToken = default);
+
     /// <summary>Continues the student's open attempt at this exam, or starts one. Null when there is no such exam.</summary>
     Task<OpenAttempt?> StartOrResumeAsync(string subjectSlug, string examSlug, CancellationToken cancellationToken = default);
 

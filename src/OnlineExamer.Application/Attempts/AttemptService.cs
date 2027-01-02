@@ -14,6 +14,21 @@ internal sealed class AttemptService(IExamerDbContextFactory contextFactory, ICu
 
     private DateTime Now => timeProvider.GetUtcNow().UtcDateTime;
 
+    public async Task<bool> HasOpenAsync(string subjectSlug, string examSlug, CancellationToken cancellationToken = default)
+    {
+        var user = await currentUser.RequireUserAsync();
+        subjectSlug = subjectSlug.ToLowerInvariant();
+        examSlug = examSlug.ToLowerInvariant();
+
+        await using var context = await contextFactory.CreateAsync(cancellationToken);
+        return await context.Attempts.AnyAsync(
+            attempt => attempt.UserId == user.Id
+                && attempt.SubmittedAt == null
+                && attempt.Exam.Slug == examSlug
+                && attempt.Exam.Subject.Slug == subjectSlug,
+            cancellationToken);
+    }
+
     public async Task<OpenAttempt?> StartOrResumeAsync(string subjectSlug, string examSlug, CancellationToken cancellationToken = default)
     {
         var user = await currentUser.RequireUserAsync();

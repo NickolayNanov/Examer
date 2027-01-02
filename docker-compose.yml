@@ -6,7 +6,8 @@ services:
   web:
     build: .
     environment:
-      ConnectionStrings__DefaultConnection: Host=db;Database=examer;Username=examer;Password=${POSTGRES_PASSWORD}
+      # PostgreSQL allows 100 connections. The app takes at most half, so that there are always some left for the backups.
+      ConnectionStrings__DefaultConnection: Host=db;Database=examer;Username=examer;Password=${POSTGRES_PASSWORD};Maximum Pool Size=50
       # Other computers can reach the app only through a reverse proxy, so these headers can be trusted.
       ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
     volumes:
