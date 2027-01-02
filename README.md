@@ -8,17 +8,18 @@ Built with .NET 11, Blazor, PostgreSQL 18 and Tailwind CSS 4.
 ## Run it in Docker
 
 ```sh
-cp .env.example .env     # then set a password in .env
+cp .env.example .env     # then set the passwords in .env
 docker compose up --build
 ```
 
 Open <http://localhost:8080>. The first start creates the database, the subjects, the past exams in `data/exams` and the first
-admin (see `DatabaseInitializer.cs`). Emails are not sent here. To read one, such as the link that confirms a new account, run
+admin, whose name is `admin` and whose password is `ADMIN_PASSWORD` in `.env`. Emails are not sent here. To read one, such as the link that confirms a new account, run
 `docker compose logs web`.
 
 `docker compose down` stops it and keeps the data. `docker compose down -v` also deletes the data.
 
-To put the site online, see [docs/deploy.md](docs/deploy.md).
+To put the site online, see [docs/deploy-monsterasp.md](docs/deploy-monsterasp.md) for cheap hosting or
+[docs/deploy.md](docs/deploy.md) for your own server.
 
 ## Work on it
 
@@ -29,6 +30,8 @@ docker run -d --name examer-dev -p 127.0.0.1:5432:5432 \
   -e POSTGRES_DB=examer -e POSTGRES_USER=examer -e POSTGRES_PASSWORD=examer postgres:18
 dotnet watch --project src/OnlineExamer.Web
 ```
+
+The first admin is then `admin` with the password in `appsettings.Development.json`.
 
 The build makes the CSS. To see style changes live, also run `npm run css:watch` in `src/OnlineExamer.Web`.
 
@@ -67,7 +70,7 @@ dotnet ef migrations add <Name> --project src/OnlineExamer.Infrastructure --star
 | `src/OnlineExamer.Web/Components` | Layout and reusable components |
 | `src/OnlineExamer.Web/Features` | The pages, one folder for each feature, with `Pages`, `Components` and `Models` inside |
 | `data/exams` | The past exams as Excel files. They are not in the image |
-| `deploy` | HTTPS, backups and scripts for the server. See [docs/deploy.md](docs/deploy.md) |
+| `deploy` | HTTPS, backups and scripts for the server. See [docs/deploy.md](docs/deploy.md), or [docs/deploy-monsterasp.md](docs/deploy-monsterasp.md) for shared hosting |
 | `docs/exam-papers` | The original exam papers as PDF. They are not in the image |
 
 Each class, interface and enum has its own file, named after it. What a service returns or takes is in the `Models` folder next
@@ -136,16 +139,19 @@ recording. Points are whole numbers, so a question that gives 1.5 points in the 
 
 ## Settings
 
-Any value in `appsettings.json` can be replaced with an environment variable, such as `SendGrid__ApiKey`.
+Any value in `appsettings.json` can be replaced with an environment variable, such as `Email__Password`.
 
 | Setting | Meaning |
 | --- | --- |
 | `ConnectionStrings:DefaultConnection` | PostgreSQL connection |
-| `SendGrid:ApiKey`, `SendGrid:ContactAddress` | All mail comes from this address, which must be a verified sender in SendGrid. The contact messages also go to it |
+| `Admin:Email`, `Admin:Password` | The first admin, whose name is `admin`. Needed only for the first start with an empty database |
+| `Email:Host`, `Email:Port`, `Email:UserName`, `Email:Password` | The mail server of any provider. The port is 587 if it is not set |
+| `Email:SenderAddress` | All mail comes from this address, so the mail server must allow it |
+| `Email:ContactAddress` | Gets the contact messages |
 | `Email:WriteToLog` | `true` writes emails to the log instead of sending them. Only for your own computer |
 | `ExamFiles:Path` | Folder with the Excel files to load at startup. Empty: use the exams in the database |
 | `Cloudinary:*` | Account for image uploads |
-| `DataProtection:KeysPath` | Folder for the keys that protect sign-in cookies |
+| `DataProtection:KeysPath` | Folder for the keys that protect sign-in cookies. A relative path starts at the folder of the app |
 | `Site:Url` | Public address, such as `https://example.com`, for the links in emails, the sitemap, canonical addresses and link previews |
 | `Site:Owner` | Who the privacy page names as responsible for the personal data |
 | `RateLimiting:FormPostsPerMinute` | Contact, password and email posts allowed per address and page. Default 10 |
@@ -155,5 +161,5 @@ Any value in `appsettings.json` can be replaced with an environment variable, su
 ### Secrets
 
 Keep keys and passwords out of `appsettings.json`, because it is in git. During development use
-`dotnet user-secrets set "SendGrid:ApiKey" "<key>" --project src/OnlineExamer.Web`, which saves them outside the repository.
+`dotnet user-secrets set "Email:Password" "<password>" --project src/OnlineExamer.Web`, which saves them outside the repository.
 In Docker put them in `.env`, which git ignores.

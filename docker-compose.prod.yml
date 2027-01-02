@@ -7,8 +7,12 @@ services:
       AllowedHosts: ${SITE_DOMAIN}
       Site__Url: https://${SITE_DOMAIN}
       Site__Owner: ${SITE_OWNER:?Set the name for the privacy page in .env}
-      SendGrid__ApiKey: ${SendGrid__ApiKey:?Set it in .env}
-      SendGrid__ContactAddress: ${SendGrid__ContactAddress:?Set it in .env}
+      Email__Host: ${Email__Host:?Set it in .env}
+      Email__Port: ${Email__Port:-587}
+      Email__UserName: ${Email__UserName:?Set it in .env}
+      Email__Password: ${Email__Password:?Set it in .env}
+      Email__SenderAddress: ${Email__SenderAddress:?Set it in .env}
+      Email__ContactAddress: ${Email__ContactAddress:?Set it in .env}
       # Used only if they are in .env.
       Cloudinary__CloudName:
       Cloudinary__CloudinaryApiKey:

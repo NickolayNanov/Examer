@@ -47,14 +47,21 @@ jobs:
           files=$(docker compose exec -T web find /app \( -name '*.xlsx' -o -name '*.pdf' \))
           echo "$files"
           test -z "$files"
+      - name: Check that the exams can be loaded from another computer
+        env:
+          DOCKER_NETWORK: examer_default
+        run: echo "Host=db;Database=examer;Username=examer;Password=changeme;No Reset On Close=true" | deploy/load-exams-to.sh
       - name: Check that a backup can be restored
         run: |
           cat >> .env <<'END'
           COMPOSE_FILE=docker-compose.yml:docker-compose.override.yml:docker-compose.prod.yml
           SITE_DOMAIN=localhost
           SITE_OWNER=Test
-          SendGrid__ApiKey=none
-          SendGrid__ContactAddress=test@example.com
+          Email__Host=localhost
+          Email__UserName=test
+          Email__Password=none
+          Email__SenderAddress=test@example.com
+          Email__ContactAddress=test@example.com
           END
           docker compose up --detach --wait backup
           sudo chown -R "$USER" backups

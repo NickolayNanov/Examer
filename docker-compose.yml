@@ -10,6 +10,9 @@ services:
       ConnectionStrings__DefaultConnection: Host=db;Database=examer;Username=examer;Password=${POSTGRES_PASSWORD};Maximum Pool Size=50
       # Other computers can reach the app only through a reverse proxy, so these headers can be trusted.
       ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+      # Only for the first start, which creates this account.
+      Admin__Email: ${ADMIN_EMAIL:-}
+      Admin__Password: ${ADMIN_PASSWORD:-}
     volumes:
       - app-keys:/keys
     depends_on:

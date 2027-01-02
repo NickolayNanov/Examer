@@ -2,7 +2,6 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
 using OnlineExamer.Application.Accounts;
 using OnlineExamer.Application.Common;
 using OnlineExamer.Application.Contact;
@@ -15,7 +14,6 @@ using OnlineExamer.Infrastructure.Identity;
 using OnlineExamer.Infrastructure.Images;
 using OnlineExamer.Infrastructure.Persistence;
 using OnlineExamer.Infrastructure.Seeding;
-using SendGrid;
 
 namespace OnlineExamer.Infrastructure;
 
@@ -55,14 +53,13 @@ public static class DependencyInjection
         services.AddScoped<IUserAdminService, UserAdminService>();
 
         services.Configure<ExamFilesOptions>(configuration.GetSection("ExamFiles"));
+        services.Configure<FirstAdminOptions>(configuration.GetSection("Admin"));
         services.AddScoped<ExamFileLoader>();
         services.AddScoped<DatabaseInitializer>();
 
         services.AddSingleton<IExamWorkbookReader, ExamWorkbookReader>();
 
-        services.Configure<SendGridOptions>(configuration.GetSection("SendGrid"));
-        services.AddSingleton<ISendGridClient>(provider =>
-            new SendGridClient(provider.GetRequiredService<IOptions<SendGridOptions>>().Value.ApiKey));
+        services.Configure<EmailOptions>(configuration.GetSection("Email"));
         services.AddScoped<IContactService, EmailContactService>();
         if (configuration.GetValue("Email:WriteToLog", false))
         {
@@ -70,7 +67,7 @@ public static class DependencyInjection
         }
         else
         {
-            services.AddSingleton<IEmailSender, SendGridEmailSender>();
+            services.AddSingleton<IEmailSender, SmtpEmailSender>();
         }
 
         services.Configure<CloudinaryOptions>(configuration.GetSection("Cloudinary"));
