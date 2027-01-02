@@ -9,6 +9,8 @@ namespace OnlineExamer.Web.Features.Exams.Pages;
 public sealed partial class SolveExam(
     IAttemptService attempts, NavigationManager navigation, ILogger<SolveExam> logger)
 {
+    private static readonly TimeSpan TypingDelay = TimeSpan.FromSeconds(1);
+
     private readonly Dictionary<int, HashSet<int>> selected = [];
     private readonly Dictionary<int, string[]> written = [];
     private readonly HashSet<int> unsaved = [];
@@ -16,6 +18,7 @@ public sealed partial class SolveExam(
     /// <summary>Saves run one at a time, so a slow earlier save can't overwrite a later one.</summary>
     private readonly SemaphoreSlim saveLock = new(1, 1);
 
+    private bool isSaveScheduled;
     private bool confirming;
     private bool submitting;
     private string? saveError;
@@ -87,6 +90,24 @@ public sealed partial class SolveExam(
         }
 
         await SaveAsync(question);
+    }
+
+    /// <summary>While the student types, everything is saved once a second and not at every letter.</summary>
+    private async Task SaveSoonAsync(OpenQuestion question)
+    {
+        unsaved.Add(question.Id);
+        if (isSaveScheduled)
+        {
+            return;
+        }
+
+        isSaveScheduled = true;
+        await Task.Delay(TypingDelay);
+        isSaveScheduled = false;
+        if (!submitting)
+        {
+            await SaveAsync();
+        }
     }
 
     private async Task SaveAsync(OpenQuestion question)

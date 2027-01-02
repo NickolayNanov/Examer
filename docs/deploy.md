@@ -98,9 +98,9 @@ sudo ls backups
 deploy/restore.sh examer-2027-01-31-030000.dump
 ```
 
-It first saves the current database next to the others, and changes nothing if the restore fails. A damaged backup is refused before the site stops. Accounts that were deleted
-after the backup come back, so delete them again. Files named `before-restore-…` are not deleted by themselves. Delete them
-when you no longer need them.
+A damaged backup is refused before the site stops. The script then saves the current database next to the others and changes
+nothing if the restore fails. Accounts that were deleted after the backup come back, so delete them again. The copies named
+`before-restore-…` are also deleted after 14 days.
 
 ## Problems
 

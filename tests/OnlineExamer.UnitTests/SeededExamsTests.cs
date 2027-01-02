@@ -37,6 +37,19 @@ public class SeededExamsTests
         Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
     }
 
+    [Theory]
+    [InlineData("Химия_2019.xlsx", new[] { "2", "4", "5", "1" }, 4)]
+    [InlineData("Химия_2019.xlsx", new[] { "(2)", "(4)", "(5)", "(1)" }, 4)]
+    [InlineData("Химия_2019.xlsx", new[] { "2", "", "", "" }, 1)]
+    [InlineData("Химия_2020.xlsx", new[] { "4", "1", "2", "3" }, 4)]
+    public void Choosing_four_compounds_gives_a_point_for_each(string file, string[] answers, int points)
+    {
+        using var workbook = File.OpenRead(ExamFolder.File(file));
+        var question = new ExamWorkbookReader().Read(workbook).Questions
+            .Single(question => question.Text.Contains("Изберете по едно съединение", StringComparison.Ordinal));
+        Assert.Equal(points, AnswerKey.Parse(question.AnswerKey).Score(answers, question.Points));
+    }
+
     /// <summary>A student who writes each accepted answer as it stands in the key gets every point.</summary>
     private static bool AcceptsOfficialAnswer(QuestionDraft question)
     {

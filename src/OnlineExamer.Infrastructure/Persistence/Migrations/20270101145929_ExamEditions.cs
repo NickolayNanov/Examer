@@ -33,13 +33,6 @@ public partial class ExamEditions : Migration
         migrationBuilder.Sql("UPDATE exams SET slug = year::text;");
         migrationBuilder.Sql(CorrectOldExams);
 
-        // The files of today replace the twelve old exams, except where someone has solved one.
-        migrationBuilder.Sql("""
-            DELETE FROM exams USING subjects
-            WHERE subjects.id = exams.subject_id AND subjects.slug IN ('balgarski-ezik', 'geografia') AND exams.year BETWEEN 2014 AND 2019
-                AND NOT EXISTS (SELECT 1 FROM attempts WHERE attempts.exam_id = exams.id);
-            """);
-
         migrationBuilder.CreateTable(
             name: "seeded_exams",
             columns: table => new

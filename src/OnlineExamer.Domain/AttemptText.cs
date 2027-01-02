@@ -28,4 +28,11 @@ public class AttemptText
 
     /// <summary>The student gave the points, not the site.</summary>
     public bool IsSelfAssessed { get; internal set; }
+
+    /// <summary>The points from the site, or null when the student has to compare the answer with the official one.</summary>
+    internal int? Grade(Question question)
+    {
+        var key = question.ParseKey();
+        return key.CanCheck ? key.Score(Parts, question.Points) : null;
+    }
 }

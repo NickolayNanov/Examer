@@ -15,13 +15,13 @@
                 {
                     <input id="@id" type="text" class="input" maxlength="@AttemptText.PartMaxLength" autocomplete="off" spellcheck="false"
                            aria-labelledby="@LabelledBy(box, id)" placeholder="@(box.IsList ? "Отговорите, разделени със запетая" : "Вашият отговор")"
-                           value="@Texts[index]" @onchange="args => ChangeAsync(index, args)" />
+                           value="@firstTexts[index]" @oninput="args => TypeAsync(index, args)" @onchange="OnFinish" />
                 }
                 else
                 {
                     <textarea id="@id" rows="@(Boxes.Count > 1 ? 2 : 4)" class="input" maxlength="@AttemptText.PartMaxLength"
                               aria-labelledby="@LabelledBy(box, id)" placeholder="Вашият отговор"
-                              value="@Texts[index]" @onchange="args => ChangeAsync(index, args)"></textarea>
+                              value="@firstTexts[index]" @oninput="args => TypeAsync(index, args)" @onchange="OnFinish"></textarea>
                 }
             </div>
         </div>

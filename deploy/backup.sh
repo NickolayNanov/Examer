@@ -9,7 +9,8 @@ while true; do
   # Under another name until it is complete, so that a broken backup never looks like a good one.
   if pg_dump --format=custom --file="$file.part" && mv "$file.part" "$file"; then
     echo "Saved $file"
-    find /backups -name 'examer-*.dump' -mtime "+$((KEEP_DAYS - 1))" -print -delete
+    # Also the copies from before a restore, because the privacy page promises it.
+    find /backups -name '*.dump' -mtime "+$((KEEP_DAYS - 1))" -print -delete
     sleep 1d
   else
     echo "The backup failed. Trying again in 10 minutes." >&2

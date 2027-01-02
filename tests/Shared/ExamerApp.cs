@@ -22,6 +22,9 @@ public sealed class ExamerApp : WebApplicationFactory<Program>, IAsyncLifetime
 
     private readonly PostgreSqlContainer database = new PostgreSqlBuilder("postgres:18").Build();
 
+    /// <summary>The folder that the app loads the exams from.</summary>
+    public string ExamFiles { get; init; } = ExamFolder.Path;
+
     public FakeEmailSender Emails { get; } = new();
 
     public async ValueTask InitializeAsync()
@@ -74,7 +77,7 @@ public sealed class ExamerApp : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseEnvironment("Production");
         builder.UseStaticWebAssets();
         builder.UseSetting("ConnectionStrings:DefaultConnection", database.GetConnectionString());
-        builder.UseSetting("ExamFiles:Path", ExamFolder.Path);
+        builder.UseSetting("ExamFiles:Path", ExamFiles);
         builder.UseSetting("RateLimiting:FormPostsPerMinute", "1000");
         builder.UseSetting("SendGrid:ApiKey", "not-a-real-key");
         builder.ConfigureTestServices(services => services.AddSingleton<IEmailSender>(Emails));

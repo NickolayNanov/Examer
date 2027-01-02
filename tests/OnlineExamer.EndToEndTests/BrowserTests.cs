@@ -69,7 +69,13 @@ public sealed class BrowserTests(ExamerApp app) : IAsyncLifetime
         var checkedByStudent = Question(page, "заглавието „Хаджи Серафимовата внука“");
         await Expect(checkedBySite.GetByRole(AriaRole.Textbox)).ToBeEnabledAsync();
 
-        await checkedBySite.GetByRole(AriaRole.Textbox).FillAsync("Свежестта");
+        // Saved although the student is still in the box.
+        await checkedBySite.GetByRole(AriaRole.Textbox).PressSequentiallyAsync("Свежестта");
+        await Expect(page.GetByText("Всичко е запазено").First).ToBeVisibleAsync();
+        await page.ReloadAsync();
+        await Expect(checkedBySite.GetByRole(AriaRole.Textbox)).ToHaveValueAsync("Свежестта");
+        await Expect(checkedByStudent.GetByRole(AriaRole.Textbox)).ToBeEnabledAsync();
+
         await checkedByStudent.GetByRole(AriaRole.Textbox).FillAsync("Връзката с рода");
         await checkedByStudent.GetByRole(AriaRole.Textbox).BlurAsync();
         await Expect(page.GetByText("Отговорени 2 от")).ToBeVisibleAsync();

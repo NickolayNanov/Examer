@@ -19,7 +19,8 @@ else
                 <QuestionCard @key="question.Id" Id="@Anchor(question)" Number="question.Number" Text="@question.Text" ImageUrl="@question.ImageUrl">
                     @if (question.Boxes.Count > 0)
                     {
-                        <TextAnswer Id="@Anchor(question)" Boxes="question.Boxes" Texts="written[question.Id]" OnChange="() => SaveAsync(question)" />
+                        <TextAnswer Id="@Anchor(question)" Boxes="question.Boxes" Texts="written[question.Id]"
+                                    OnType="() => SaveSoonAsync(question)" OnFinish="() => SaveAsync(question)" />
                     }
                     else if (question.Type == QuestionType.Open)
                     {

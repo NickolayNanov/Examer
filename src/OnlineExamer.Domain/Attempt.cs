@@ -55,19 +55,42 @@ public class Attempt
                 continue;
             }
 
-            var key = question.ParseKey();
-            if (key.CanCheck)
-            {
-                text.Points = key.Score(text.Parts, question.Points);
-                Score += text.Points.Value;
-            }
-            else
+            text.Points = text.Grade(question);
+            Score += text.Points ?? 0;
+            if (text.Points is null)
             {
                 MaxScore -= question.Points;
             }
         }
 
         SubmittedAt = now;
+    }
+
+    /// <summary>
+    /// The question has a new answer key or other points. A submitted answer is graded again, so that the score and the
+    /// maximum agree with the question. Points that the student gave stay, up to the new maximum.
+    /// </summary>
+    internal void Regrade(Question question, Question newer)
+    {
+        if (SubmittedAt is null || Texts.Find(text => text.QuestionId == question.Id) is not { } text)
+        {
+            return;
+        }
+
+        if (text.Points is { } oldPoints)
+        {
+            Score -= oldPoints;
+            MaxScore -= question.Points;
+        }
+
+        text.Points = text is { IsSelfAssessed: true, Points: { } given }
+            ? Math.Min(given, newer.Points)
+            : newer.IsText ? text.Grade(newer) : null;
+        if (text.Points is { } newPoints)
+        {
+            Score += newPoints;
+            MaxScore += newer.Points;
+        }
     }
 
     /// <summary>The student compared an answer with the official one and gives the points for it.</summary>

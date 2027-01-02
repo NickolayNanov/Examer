@@ -25,14 +25,18 @@ internal static partial class AnswerNormalizer
         text = SpaceAroundSign().Replace(text, "$1");
         text = SpaceBeforeUnit().Replace(text, "");
         text = YearSuffix().Replace(text, "$1");
+        text = OnlyBrackets().Replace(text, "$1");
         return string.Concat(text.Select(letter => LookAlikes.GetValueOrDefault(letter, letter)));
     }
 
-    /// <summary>"if/whether he (ever) came" stands for four answers.</summary>
+    /// <summary>
+    /// "if/whether he (ever) came" stands for four answers. Only words in brackets can be left out: the brackets in
+    /// "(2) (4)", "c(B2)" or "SUM()" belong to the answer.
+    /// </summary>
     public static HashSet<string> Expand(string variant)
     {
         var all = new HashSet<string>(StringComparer.Ordinal) { variant };
-        foreach (var text in new[] { Brackets().Replace(variant, " "), variant.Replace("(", "", StringComparison.Ordinal).Replace(")", "", StringComparison.Ordinal) })
+        foreach (var text in new[] { OptionalWords().Replace(variant, " "), variant.Replace("(", "", StringComparison.Ordinal).Replace(")", "", StringComparison.Ordinal) })
         {
             if (!string.IsNullOrWhiteSpace(text))
             {
@@ -81,8 +85,13 @@ internal static partial class AnswerNormalizer
     [GeneratedRegex(@"(\d{3,4})г(?:од(?:ина)?)?$")]
     private static partial Regex YearSuffix();
 
-    [GeneratedRegex(@"\([^()]*\)")]
-    private static partial Regex Brackets();
+    /// <summary>"(2)" is the same as "2".</summary>
+    [GeneratedRegex(@"^\(([^()]+)\)$")]
+    private static partial Regex OnlyBrackets();
+
+    /// <summary>Brackets after a space that have a word of at least three letters and no digits.</summary>
+    [GeneratedRegex(@"(?<=^|\s)\((?=[^()]*\p{L}{3})[^()\d]*\)")]
+    private static partial Regex OptionalWords();
 
     [GeneratedRegex(@"^[^\d/]{2,}(?:/[^\d/]{2,})+$")]
     private static partial Regex WordsWithSlash();

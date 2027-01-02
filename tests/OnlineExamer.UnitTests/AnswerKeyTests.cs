@@ -25,6 +25,12 @@ public class AnswerKeyTests
     [InlineData("The boy asked if/whether he could go.", "the boy asked that he could go", false)]
     [InlineData("Sally came second (in the competition)", "Sally came second", true)]
     [InlineData("Sally came second (in the competition)", "Sally came second in the competition", true)]
+    [InlineData("2", "(2)", true)]
+    [InlineData("2 (4) (5) (1)", "2", false)] // All four numbers are needed.
+    [InlineData("2 (4) (5) (1)", "2 (4) (5) (1)", true)]
+    [InlineData("v = k.c(CO).c(H2O)", "v = k.c.c", false)]
+    [InlineData("v = k.c(CO).c(H2O)", "V=k.c(CO).c(H₂O)", true)]
+    [InlineData("SUM()", "sum", true)]
     [InlineData("You haven’t", "You haven't", true)]
     public void One_answer_is_compared_without_differences_that_do_not_matter(string key, string answer, bool isRight) =>
         Assert.Equal(isRight ? 2 : 0, AnswerKey.Parse(key).Score([answer], 2));

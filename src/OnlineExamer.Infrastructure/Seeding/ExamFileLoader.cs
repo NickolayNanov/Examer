@@ -60,6 +60,10 @@ public sealed class ExamFileLoader(
             var exams = batch.AsParallel().AsOrdered().Select(file => Read(file.Path, subjects, now)).ToList();
             context.AttachRange(subjects.Values);
 
+            // The exams and the links to their files are saved in two steps. One without the other would look like an exam
+            // that an admin deleted.
+            await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+
             var loaded = new List<(SeededExam Seeded, Exam Exam)>();
             foreach (var (file, exam) in batch.Zip(exams))
             {
@@ -92,6 +96,7 @@ public sealed class ExamFileLoader(
             }
 
             await context.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
             context.ChangeTracker.Clear();
         }
     }
@@ -104,20 +109,22 @@ public sealed class ExamFileLoader(
             return;
         }
 
+        // Updating the rows locks them, so nobody can submit or assess an attempt during the update.
+        await context.Attempts
+            .Where(attempt => newer.Keys.Contains(attempt.ExamId))
+            .ExecuteUpdateAsync(update => update.SetProperty(attempt => attempt.Score, attempt => attempt.Score), cancellationToken);
         var exams = await context.Exams
             .Where(exam => newer.Keys.Contains(exam.Id))
             .Include(exam => exam.Questions)
             .ThenInclude(question => question.Options)
+            .Include(exam => exam.Attempts.Where(attempt => attempt.Texts.Count > 0))
+            .ThenInclude(attempt => attempt.Texts)
             .AsSplitQuery()
             .ToListAsync(cancellationToken);
-        var withTexts = await context.Exams
-            .Where(exam => newer.Keys.Contains(exam.Id) && exam.Attempts.Any(attempt => attempt.Texts.Count > 0))
-            .Select(exam => exam.Id)
-            .ToHashSetAsync(cancellationToken);
         foreach (var exam in exams)
         {
             var (seeded, source) = newer[exam.Id];
-            if (!exam.TryUpdate(source, withTexts.Contains(exam.Id)))
+            if (!exam.TryUpdate(source))
             {
                 logger.LogWarning("Exam {ExamId} differs from {FileName}, so it was not updated.", exam.Id, seeded.FileName);
             }
