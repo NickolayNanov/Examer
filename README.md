@@ -114,7 +114,7 @@ part:
 
 ` | ` separates equally good answers, ` ; ` several answers in any order, and ` > ` several answers in a fixed order. Capital
 letters, spaces, punctuation and Latin letters in place of Cyrillic ones make no difference, but spelling does. Words in
-brackets can be left out, as in `second (in the competition)`. Brackets with numbers or formulas, as in `c(B2)`, are needed. Without
+brackets after a space can be left out if one has at least three letters, as in `second (in the competition)`. Brackets with numbers or formulas, as in `c(B2)`, are needed. Without
 accepted answers the student compares their text with column K or L after submitting and gives the points. To show a box for
 each part in that case, put only the labels in F (`А)`, `Б)`). An open question without points, such as an essay, is for paper.
 

@@ -59,7 +59,7 @@ public class Exam
     /// Brings the exam up to date with a newer version of its file and keeps the answers that students gave. It does
     /// nothing and returns false when the multiple-choice questions are not the same ones.
     /// </summary>
-    /// <remarks>The attempts with written answers must be loaded. An open question that has answers never goes away.</remarks>
+    /// <remarks>The attempts and their written answers must be loaded. An open question that has answers never goes away.</remarks>
     public bool TryUpdate(Exam newer)
     {
         var old = Questions.OrderBy(question => question.Number).ToList();
@@ -75,11 +75,12 @@ public class Exam
 
         if (sameLayout)
         {
+            var complete = Attempts.Where(attempt => attempt.CountsAllQuestions(this)).ToHashSet();
             foreach (var (question, other) in old.Zip(newer.Questions))
             {
                 if (question.IsText && (question.Points != other.Points || question.AnswerKey != other.AnswerKey))
                 {
-                    Attempts.ForEach(attempt => attempt.Regrade(question, other));
+                    Attempts.ForEach(attempt => attempt.Regrade(question, other, complete.Contains(attempt)));
                 }
 
                 question.CopyFrom(other);

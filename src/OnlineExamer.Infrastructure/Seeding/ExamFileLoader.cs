@@ -64,13 +64,14 @@ public sealed class ExamFileLoader(
             // that an admin deleted.
             await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
 
-            var loaded = new List<(SeededExam Seeded, Exam Exam)>();
+            var loaded = new List<LoadedExam>();
             foreach (var (file, exam) in batch.Zip(exams))
             {
                 var isKnown = known.TryGetValue(file.Name, out var seeded);
                 seeded ??= new SeededExam { FileName = file.Name };
 
                 // Databases from before the site kept the link find the exam by its address.
+                var isLinked = seeded.ExamId is not null;
                 var id = seeded.ExamId
                     ?? (seeded.ContentHash.Length == 0 && existing.TryGetValue((exam.SubjectId, exam.Slug), out var found) ? found : null);
                 seeded.ContentHash = file.Hash;
@@ -81,13 +82,13 @@ public sealed class ExamFileLoader(
                     context.Exams.Add(exam);
                 }
 
-                loaded.Add((seeded, exam));
+                loaded.Add(new LoadedExam(seeded, exam, isLinked));
             }
 
             await UpdateAsync(loaded, cancellationToken);
             await context.SaveChangesAsync(cancellationToken);
 
-            foreach (var (seeded, exam) in loaded)
+            foreach (var (seeded, exam, _) in loaded)
             {
                 if (exam.Id > 0)
                 {
@@ -101,7 +102,7 @@ public sealed class ExamFileLoader(
         }
     }
 
-    private async Task UpdateAsync(List<(SeededExam Seeded, Exam Exam)> files, CancellationToken cancellationToken)
+    private async Task UpdateAsync(List<LoadedExam> files, CancellationToken cancellationToken)
     {
         var newer = files.Where(file => file.Seeded.ExamId is not null).ToDictionary(file => file.Seeded.ExamId!.Value, file => file);
         if (newer.Count == 0)
@@ -117,14 +118,19 @@ public sealed class ExamFileLoader(
             .Where(exam => newer.Keys.Contains(exam.Id))
             .Include(exam => exam.Questions)
             .ThenInclude(question => question.Options)
-            .Include(exam => exam.Attempts.Where(attempt => attempt.Texts.Count > 0))
+            .Include(exam => exam.Attempts.Where(attempt => attempt.SubmittedAt != null || attempt.Texts.Count > 0))
             .ThenInclude(attempt => attempt.Texts)
             .AsSplitQuery()
             .ToListAsync(cancellationToken);
         foreach (var exam in exams)
         {
-            var (seeded, source) = newer[exam.Id];
-            if (!exam.TryUpdate(source))
+            var (seeded, source, isLinked) = newer[exam.Id];
+            if (!isLinked && !SeedFingerprint.IsSeed(exam, source))
+            {
+                logger.LogInformation("Exam {ExamId} is not the one from {FileName}, so it stays as it is.", exam.Id, seeded.FileName);
+                seeded.ExamId = null;
+            }
+            else if (!exam.TryUpdate(source))
             {
                 logger.LogWarning("Exam {ExamId} differs from {FileName}, so it was not updated.", exam.Id, seeded.FileName);
             }

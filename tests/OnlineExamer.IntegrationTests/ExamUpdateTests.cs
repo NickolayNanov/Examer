@@ -15,6 +15,7 @@ public sealed class ExamUpdateTests : IAsyncLifetime
     private const string BulgarianFile = "Български език_2013.xlsx";
     private const string ChemistryFile = "Химия_2019.xlsx";
     private const int ChemistryRow = 48;
+    private const string KeyColumn = "F";
     private const string PointsColumn = "G";
 
     private readonly DirectoryInfo folder = Directory.CreateTempSubdirectory("exams");
@@ -43,12 +44,12 @@ public sealed class ExamUpdateTests : IAsyncLifetime
     [Fact]
     public async Task A_changed_file_updates_its_exam_and_keeps_the_results()
     {
-        // The oldest databases have exams without open questions and without a link to the file.
+        // Older databases have open questions without points and no link to the file.
         var student = await app.CreateUserAsync();
         await ExecuteAsync("""
-            DELETE FROM questions WHERE type = 'Open' AND exam_id = (SELECT exam_id FROM seeded_exams WHERE file_name LIKE 'Български%');
-            UPDATE seeded_exams SET content_hash = '', exam_id = NULL WHERE file_name LIKE 'Български%';
+            UPDATE questions SET points = 0, answer_key = NULL WHERE type = 'Open';
             """);
+        await ForgetFilesAsync();
         var old = await StartAsync(student, "balgarski-ezik", "2013");
         Assert.DoesNotContain(old.Questions, question => question.Boxes.Count > 0);
         var question = old.Questions.First(question => question.Options.Count > 0);
@@ -64,28 +65,57 @@ public sealed class ExamUpdateTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task An_exam_that_an_admin_reworded_is_not_replaced_when_the_link_to_its_file_is_missing()
+    {
+        await ExecuteAsync("UPDATE questions SET text = 'Моят въпрос' WHERE number = 1;");
+        await ForgetFilesAsync();
+
+        await LoadFilesAsync();
+        await ChangeChemistryAsync(PointsColumn, 8);
+
+        var student = await app.CreateUserAsync();
+        Assert.Equal("Моят въпрос", (await StartAsync(student, "balgarski-ezik", "2013")).Questions[0].Text);
+        Assert.Equal("Моят въпрос", (await StartAsync(student, "himia", "2019")).Questions[0].Text);
+    }
+
+    [Fact]
+    public async Task A_right_answer_from_before_the_question_had_four_boxes_keeps_its_points()
+    {
+        await ChangeChemistryAsync(KeyColumn, "(4) (5) (1) | 2 (4) (5) (1)");
+        var student = await app.CreateUserAsync();
+        var (attemptId, _) = await SubmitChemistryAsync(student, ["2 4 5 1"]);
+        var before = (await ReviewAsync(student, attemptId)).Attempt;
+        Assert.Equal(4, before.Score);
+
+        await ChangeChemistryAsync(KeyColumn, "А) 2\nБ) 4\nВ) 5\nГ) 1");
+
+        var after = (await ReviewAsync(student, attemptId)).Attempt;
+        Assert.Equal((4, before.MaxScore), (after.Score, after.MaxScore));
+    }
+
+    [Fact]
     public async Task New_points_for_a_written_answer_change_the_score_and_the_maximum_together()
     {
         var student = await app.CreateUserAsync();
-        var attempt = await StartAsync(student, "himia", "2019");
-        var question = attempt.Questions.Single(question => question.Text.Contains("Изберете по едно съединение", StringComparison.Ordinal));
-        await app.AsAsync<IAttemptService, Result>(
-            student, service => service.SaveTextAsync(attempt.Id, question.Id, ["2", "4", "5", "6"], Cancellation));
-        await app.AsAsync<IAttemptService, Result>(student, service => service.SubmitAsync(attempt.Id, Cancellation));
-        var before = (await ReviewAsync(student, attempt.Id)).Attempt;
+        var (attemptId, questionId) = await SubmitChemistryAsync(student, ["2", "4", "5", "6"]);
+        var other = await app.CreateUserAsync();
+        var (skippedId, _) = await SubmitChemistryAsync(other, []);
+        var before = (await ReviewAsync(student, attemptId)).Attempt;
         Assert.Equal(3, before.Score);
 
         // The site graded the answer, so it grades it again.
-        await ChangePointsAsync(8);
-        var graded = (await ReviewAsync(student, attempt.Id)).Attempt;
+        await ChangeChemistryAsync(PointsColumn, 8);
+        var graded = (await ReviewAsync(student, attemptId)).Attempt;
         Assert.Equal((6, before.MaxScore + 4), (graded.Score, graded.MaxScore));
+        var skipped = (await ReviewAsync(other, skippedId)).Attempt;
+        Assert.Equal((0, before.MaxScore + 4), (skipped.Score, skipped.MaxScore));
 
         // The student gave the points, so they stay, but not above the new maximum.
-        Assert.True((await AssessAsync(student, attempt.Id, question.Id, 8)).Succeeded);
-        await ChangePointsAsync(5);
-        var assessed = (await ReviewAsync(student, attempt.Id)).Attempt;
+        Assert.True((await AssessAsync(student, attemptId, questionId, 8)).Succeeded);
+        await ChangeChemistryAsync(PointsColumn, 5);
+        var assessed = (await ReviewAsync(student, attemptId)).Attempt;
         Assert.Equal((5, before.MaxScore + 1), (assessed.Score, assessed.MaxScore));
-        Assert.False((await AssessAsync(student, attempt.Id, question.Id, 8)).Succeeded);
+        Assert.False((await AssessAsync(student, attemptId, questionId, 8)).Succeeded);
     }
 
     [Fact]
@@ -107,11 +137,29 @@ public sealed class ExamUpdateTests : IAsyncLifetime
 
     private void CopyToFolder(string file) => File.Copy(ExamFolder.File(file), Path.Combine(folder.FullName, file));
 
-    private async Task ChangePointsAsync(int points)
+    /// <summary>Makes the database look like one from before the site kept which exam came from which file.</summary>
+    private Task ForgetFilesAsync() => ExecuteAsync("UPDATE seeded_exams SET content_hash = '', exam_id = NULL;");
+
+    private async Task<(int AttemptId, int QuestionId)> SubmitChemistryAsync(TestUser student, string[] answer)
+    {
+        var attempt = await StartAsync(student, "himia", "2019");
+        var question = attempt.Questions.Single(question =>
+            question.Text.Contains("Изберете по едно съединение", StringComparison.Ordinal));
+        if (answer.Length > 0)
+        {
+            Assert.True((await app.AsAsync<IAttemptService, Result>(
+                student, service => service.SaveTextAsync(attempt.Id, question.Id, answer, Cancellation))).Succeeded);
+        }
+
+        await app.AsAsync<IAttemptService, Result>(student, service => service.SubmitAsync(attempt.Id, Cancellation));
+        return (attempt.Id, question.Id);
+    }
+
+    private async Task ChangeChemistryAsync(string column, XLCellValue value)
     {
         using (var workbook = new XLWorkbook(Path.Combine(folder.FullName, ChemistryFile)))
         {
-            workbook.Worksheet(1).Cell(ChemistryRow, PointsColumn).Value = points;
+            workbook.Worksheet(1).Cell(ChemistryRow, column).Value = value;
             workbook.Save();
         }
 

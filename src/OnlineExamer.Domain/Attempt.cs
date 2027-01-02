@@ -67,13 +67,20 @@ public class Attempt
     }
 
     /// <summary>
-    /// The question has a new answer key or other points. A submitted answer is graded again, so that the score and the
-    /// maximum agree with the question. Points that the student gave stay, up to the new maximum.
+    /// The open question has a new answer key or other points, so the score and the maximum of a submitted attempt change
+    /// with it.
     /// </summary>
-    internal void Regrade(Question question, Question newer)
+    /// <param name="countsUnanswered">The maximum has the points of the open questions that the student left empty.</param>
+    internal void Regrade(Question question, Question newer, bool countsUnanswered)
     {
-        if (SubmittedAt is null || Texts.Find(text => text.QuestionId == question.Id) is not { } text)
+        if (SubmittedAt is null)
         {
+            return;
+        }
+
+        if (Texts.Find(text => text.QuestionId == question.Id) is not { } text)
+        {
+            MaxScore += countsUnanswered ? newer.Points - question.Points : 0;
             return;
         }
 
@@ -83,14 +90,22 @@ public class Attempt
             MaxScore -= question.Points;
         }
 
-        text.Points = text is { IsSelfAssessed: true, Points: { } given }
-            ? Math.Min(given, newer.Points)
-            : newer.IsText ? text.Grade(newer) : null;
+        text.Regrade(question, newer);
         if (text.Points is { } newPoints)
         {
             Score += newPoints;
             MaxScore += newer.Points;
         }
+    }
+
+    /// <summary>
+    /// Whether the maximum is the one of the whole exam. Attempts from before open questions could be answered have a
+    /// lower one, and it stays.
+    /// </summary>
+    internal bool CountsAllQuestions(Exam exam)
+    {
+        var waiting = Texts.Where(text => text.Points is null).Select(text => text.QuestionId).ToHashSet();
+        return MaxScore == exam.MaxScore - exam.Questions.Where(question => waiting.Contains(question.Id)).Sum(question => question.Points);
     }
 
     /// <summary>The student compared an answer with the official one and gives the points for it.</summary>

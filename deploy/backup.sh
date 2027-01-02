@@ -10,7 +10,9 @@ while true; do
   if pg_dump --format=custom --file="$file.part" && mv "$file.part" "$file"; then
     echo "Saved $file"
     # Also the copies from before a restore, because the privacy page promises it.
-    find /backups -name '*.dump' -mtime "+$((KEEP_DAYS - 1))" -print -delete
+    # Only files that these scripts made, because the folder can have others too.
+    find /backups -maxdepth 1 -type f \( -name 'examer-*.dump' -o -name 'before-restore-*.dump' \) \
+      -mtime "+$((KEEP_DAYS - 1))" -print -delete
     sleep 1d
   else
     echo "The backup failed. Trying again in 10 minutes." >&2

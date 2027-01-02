@@ -35,4 +35,26 @@ public class AttemptText
         var key = question.ParseKey();
         return key.CanCheck ? key.Score(Parts, question.Points) : null;
     }
+
+    /// <summary>
+    /// Gives the points again for a changed question. A better key can only help: the answer keeps its share of the points,
+    /// because it was written for the old key, which can have had other parts. Points that the student gave stay as they
+    /// are, up to the new maximum.
+    /// </summary>
+    internal void Regrade(Question question, Question newer)
+    {
+        if (Points is not { } old)
+        {
+            Points = Grade(newer);
+        }
+        else if (IsSelfAssessed)
+        {
+            Points = Math.Min(old, newer.Points);
+        }
+        else
+        {
+            var share = (int)Math.Round((double)old * newer.Points / question.Points, MidpointRounding.AwayFromZero);
+            Points = Math.Max(share, Grade(newer) ?? 0);
+        }
+    }
 }
