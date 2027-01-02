@@ -8,7 +8,7 @@ using OnlineExamer.Application.Email.Models;
 namespace OnlineExamer.Infrastructure.Email;
 
 /// <summary>Sends the contact messages to the owner of the site, who can answer them directly.</summary>
-internal sealed class EmailContactService(IEmailSender sender, IOptions<SendGridOptions> options) : IContactService
+internal sealed class EmailContactService(IEmailSender sender, IOptions<EmailOptions> options) : IContactService
 {
     public Task<Result> SendAsync(ContactMessage message, CancellationToken cancellationToken = default)
     {

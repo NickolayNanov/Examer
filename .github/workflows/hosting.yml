@@ -1,0 +1,75 @@
+# Puts the site on shared hosting when someone presses "Run workflow". See docs/deploy-monsterasp.md.
+# On a pull request it only checks that the files can be built and uploaded.
+name: Hosting
+
+on:
+  workflow_dispatch:
+    inputs:
+      memory:
+        description: Memory of the hosting plan in MB
+        type: choice
+        options: ["256", "512", "1024", "2048"]
+        default: "512"
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency: hosting-${{ github.ref }}
+
+jobs:
+  publish:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env:
+      MSDEPLOY: C:\Program Files\IIS\Microsoft Web Deploy V3\msdeploy.exe
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+
+      - name: Build the site
+        run: dotnet publish src/OnlineExamer.Web -p:PublishProfile=SharedHosting -p:PlanMemory=${{ inputs.memory || '512' }} --output site
+
+      - name: Check the files
+        run: |
+          $exams = Get-ChildItem site -Recurse -Include *.xlsx, *.pdf
+          if ($exams) { throw "These must not be published: $exams" }
+          foreach ($file in 'web.config', 'exam-images', 'wwwroot/app.css') {
+            if (-not (Test-Path "site/$file")) { throw "$file is missing" }
+          }
+          $settings = (Get-Content site/OnlineExamer.Web.runtimeconfig.json | ConvertFrom-Json).runtimeOptions.configProperties
+          $settings | Format-List
+          if (-not $settings.'System.GC.HeapHardLimit' -or $settings.'System.GC.Server') { throw 'The memory settings are missing' }
+
+      - name: Install Web Deploy if it is missing
+        run: if (-not (Test-Path $env:MSDEPLOY)) { choco install webdeploy --yes --no-progress }
+
+      - name: Try the upload with a local folder
+        if: github.event_name == 'pull_request'
+        run: |
+          & $env:MSDEPLOY -verb:sync "-source:contentPath=$PWD\site" "-dest:contentPath=$env:RUNNER_TEMP\uploaded" | Select-Object -Last 1
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if (-not (Test-Path $env:RUNNER_TEMP\uploaded\web.config)) { throw 'Nothing was uploaded' }
+
+      - name: Upload the site
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          WEBSITE_NAME: ${{ secrets.WEBSITE_NAME }}
+          SERVER_COMPUTER_NAME: ${{ secrets.SERVER_COMPUTER_NAME }}
+          SERVER_USERNAME: ${{ secrets.SERVER_USERNAME }}
+          SERVER_PASSWORD: ${{ secrets.SERVER_PASSWORD }}
+        run: |
+          foreach ($name in 'WEBSITE_NAME', 'SERVER_COMPUTER_NAME', 'SERVER_USERNAME', 'SERVER_PASSWORD') {
+            if (-not (Get-Item "env:$name" -ErrorAction Ignore).Value) { throw "The secret $name is missing in the GitHub repository" }
+          }
+          $server = $env:SERVER_COMPUTER_NAME -replace '^https://', '' -replace '[:/].*$', ''
+          $address = "https://${server}:8172/msdeploy.axd?site=$env:WEBSITE_NAME"
+          $target = "-dest:contentPath='$env:WEBSITE_NAME',computerName='$address',userName='$env:SERVER_USERNAME',password='$env:SERVER_PASSWORD',authType='Basic'"
+          # The app is stopped during the upload, because a running one locks its files.
+          & $env:MSDEPLOY -verb:sync "-source:contentPath='$PWD\site'" $target -enableRule:AppOffline -retryAttempts:5
+          exit $LASTEXITCODE

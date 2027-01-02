@@ -17,7 +17,7 @@ internal static class DependencyInjection
 {
     private const long MaxHubMessageBytes = 1024 * 1024;
 
-    public static IServiceCollection AddWeb(this IServiceCollection services, IConfiguration configuration)
+    public static IServiceCollection AddWeb(this IServiceCollection services, IConfiguration configuration, string contentRoot)
     {
         services.AddRazorComponents().AddInteractiveServerComponents()
             // The first message of the exam page carries the whole exam, which is more than the default 32 KB.
@@ -60,7 +60,7 @@ internal static class DependencyInjection
         // In a container the keys must be on a volume, or everyone is signed out when it is recreated.
         if (configuration["DataProtection:KeysPath"] is { Length: > 0 } keysPath)
         {
-            services.AddDataProtection().SetApplicationName("OnlineExamer").PersistKeysToFileSystem(new DirectoryInfo(keysPath));
+            services.AddDataProtection().SetApplicationName("OnlineExamer").PersistKeysToFileSystem(new DirectoryInfo(Path.GetFullPath(keysPath, contentRoot)));
         }
 
         return services;

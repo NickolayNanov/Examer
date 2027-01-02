@@ -12,7 +12,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services
     .AddApplication()
     .AddInfrastructure(builder.Configuration)
-    .AddWeb(builder.Configuration);
+    .AddWeb(builder.Configuration, builder.Environment.ContentRootPath);
 
 var app = builder.Build();
 

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using OnlineExamer.Application.Common;
 using OnlineExamer.Infrastructure.Identity;
 using OnlineExamer.Infrastructure.Persistence;
@@ -11,6 +12,7 @@ public sealed class DatabaseInitializer(
     ExamerDbContext context,
     RoleManager<IdentityRole> roleManager,
     UserManager<ApplicationUser> userManager,
+    IOptions<FirstAdminOptions> firstAdmin,
     ExamFileLoader examFiles)
 {
     public async Task InitializeAsync(CancellationToken cancellationToken = default)
@@ -32,10 +34,20 @@ public sealed class DatabaseInitializer(
 
         if (!await userManager.Users.AnyAsync())
         {
-            var admin = new ApplicationUser { UserName = "admin", Email = "nickolaynanov17@gmail.com", EmailConfirmed = true };
-            ThrowIfFailed(await userManager.CreateAsync(admin, "fr3s7ed23"));
-            ThrowIfFailed(await userManager.AddToRoleAsync(admin, Roles.Admin));
+            await CreateFirstAdminAsync(firstAdmin.Value);
         }
+    }
+
+    private async Task CreateFirstAdminAsync(FirstAdminOptions account)
+    {
+        if (account.Email.Length == 0 || account.Password.Length == 0)
+        {
+            throw new InvalidOperationException("The site has no accounts yet. Set Admin:Email and Admin:Password to create the first admin.");
+        }
+
+        var admin = new ApplicationUser { UserName = account.UserName, Email = account.Email, EmailConfirmed = true };
+        ThrowIfFailed(await userManager.CreateAsync(admin, account.Password));
+        ThrowIfFailed(await userManager.AddToRoleAsync(admin, Roles.Admin));
     }
 
     private static void ThrowIfFailed(IdentityResult result)

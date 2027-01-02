@@ -1,6 +1,7 @@
 # Put the site online
 
-This runs the site on one Linux server with Docker. HTTPS certificates and daily backups are automatic. Do the steps in order.
+This runs the site on one Linux server with Docker. For cheap hosting without a server see
+[deploy-monsterasp.md](deploy-monsterasp.md). HTTPS certificates and daily backups are automatic. Do the steps in order.
 
 **These steps are for a new installation.** They start with an empty PostgreSQL database. Nothing is moved from the old version of
 the site, which used SQL Server:
@@ -18,10 +19,8 @@ separate migration, which does not exist.
 
 - A server with at least 2 GB of memory, [Docker](https://docs.docker.com/engine/install/) and open ports 80 and 443.
 - A domain whose DNS `A` record points to the server.
-- A [SendGrid](https://sendgrid.com) account with a **verified sender** and a new API key that may only send mail. Nobody can
-  register without it, because new accounts are confirmed by email. Mail from your own domain
-  ([domain authentication](https://www.twilio.com/docs/sendgrid/ui/account-and-settings/how-to-set-up-domain-authentication))
-  lands in spam less often than mail from a Gmail address.
+- A mail server (SMTP) of any provider, with an address that it lets you send from. Nobody can register without it, because new
+  accounts are confirmed by email. Mail from your own domain lands in spam less often than mail from a Gmail address.
 
 ## 1. Get the code without the exam files
 
@@ -45,7 +44,7 @@ chmod 600 .env
 nano .env
 ```
 
-Set a long random `POSTGRES_PASSWORD` (`openssl rand -hex 24`) and everything under "On a server". The password can't be changed
+Set a long random `POSTGRES_PASSWORD` and `ADMIN_PASSWORD` (`openssl rand -hex 24`), your `ADMIN_EMAIL` and everything under "On a server". The password can't be changed
 here after the first start, because the database keeps the first one.
 
 ## 3. Start
@@ -54,8 +53,7 @@ here after the first start, because the database keeps the first one.
 docker compose up --build --detach
 ```
 
-Open the site at once, sign in as the first admin (see `DatabaseInitializer.cs`) and change the password under **Моят профил**.
-The first password is public in the repository.
+Open the site, sign in as `admin` with the password from `.env`, and check that it works.
 
 ## 4. Load the exams once
 
@@ -118,5 +116,5 @@ nothing if the restore fails. Accounts that were deleted after the backup come b
 | What you see | What to check |
 | --- | --- |
 | No HTTPS | `docker compose logs caddy`. The DNS record and ports 80 and 443 must lead to this server |
-| No emails | `docker compose logs web`. A refused email has a status from SendGrid: 401 is a wrong key, 403 is a sender that is not verified |
+| No emails | `docker compose logs web`. The error says if the address, the password or the sender is refused |
 | "Bad Request - Invalid Hostname" | The address in the browser is not `SITE_DOMAIN` |
