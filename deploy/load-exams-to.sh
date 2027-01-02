@@ -8,7 +8,7 @@ cd "$(dirname "$0")/.."
 read -rsp "Connection string of the database (it stays hidden): " ConnectionStrings__DefaultConnection
 echo
 export ConnectionStrings__DefaultConnection
-docker compose build web
-# Without the admin from .env, so that this can never create an admin with the password of this computer there.
-docker compose run --rm --no-deps --env ConnectionStrings__DefaultConnection --env Admin__Password= web --load-exams
+docker build --tag examer-loader .
+docker run --rm --network "${DOCKER_NETWORK:-bridge}" --volume "$PWD/data/exams:/exams:ro" \
+  --env ConnectionStrings__DefaultConnection --env ExamFiles__Path=/exams examer-loader --load-exams
 echo "Done. The exams are in the database."

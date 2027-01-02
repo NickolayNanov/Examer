@@ -48,6 +48,8 @@ jobs:
           echo "$files"
           test -z "$files"
       - name: Check that the exams can be loaded from another computer
+        env:
+          DOCKER_NETWORK: examer_default
         run: echo "Host=db;Database=examer;Username=examer;Password=changeme;No Reset On Close=true" | deploy/load-exams-to.sh
       - name: Check that a backup can be restored
         run: |

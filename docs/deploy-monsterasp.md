@@ -53,9 +53,15 @@ Open the website, then **Deploy**, and turn on **WebDeploy**. Copy its four valu
 Then open [Hosting](https://github.com/NickolayNanov/Examer/actions/workflows/hosting.yml), press **Run workflow** and choose the
 memory of the plan. Do the same for every update. The Excel and PDF files are never uploaded.
 
+Now open the site. The first visit starts it, creates the tables and the admin, and shows the home page without exams.
+
+On the free plan HTTPS is off until you [ask their support](https://help.monsterasp.net/domains-https/https/lets-encrypt) for it.
+Until then use `http://` in `Site__Url` too, and don't sign in with a password that you use anywhere else.
+
 ## 4. Load the exams once
 
-The exams live in the database. On your own computer, with Docker running:
+The exams live in the database. When the home page of the site has opened at least once, run this on your own computer with Docker
+running:
 
 ```sh
 deploy/load-exams-to.sh
@@ -72,6 +78,7 @@ Sign in as `admin`, open an exam, mark an answer and reload the page. The answer
 
 | What you see | What to check |
 | --- | --- |
+| "The site has no accounts yet" in `load-exams-to.sh` | Open the site once, so that it creates the admin |
 | HTTP Error 500.30 | The app did not start. Most often the connection string or `Admin__Email` and `Admin__Password` are missing |
 | "В момента няма свободни места" | `OpenExams__Limit` is reached. Buy more memory, run the workflow with the new size and raise the limit |
 | No emails | The host, the user name or the password of the mail server, or a sender address that it does not allow |
