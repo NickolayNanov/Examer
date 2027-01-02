@@ -55,7 +55,7 @@ public class Attempt
                 continue;
             }
 
-            text.Points = text.Grade(question);
+            text.Grade(question);
             Score += text.Points ?? 0;
             if (text.Points is null)
             {
@@ -90,7 +90,7 @@ public class Attempt
             MaxScore -= question.Points;
         }
 
-        text.Regrade(question, newer);
+        text.Regrade(newer);
         if (text.Points is { } newPoints)
         {
             Score += newPoints;
@@ -124,7 +124,6 @@ public class Attempt
         }
 
         Score += points - (text.Points ?? 0);
-        text.Points = points;
-        text.IsSelfAssessed = true;
+        text.Assess(question, points);
     }
 }

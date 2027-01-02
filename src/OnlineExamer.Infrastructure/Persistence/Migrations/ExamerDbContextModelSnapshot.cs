@@ -17,7 +17,7 @@ partial class ExamerDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20270102073115_ConfirmExistingUsers";
+    public override string LastMigrationId => "20270102082839_EarnedShare";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -318,6 +318,10 @@ partial class ExamerDbContextModelSnapshot : ModelSnapshot
                 b.Property<int>("QuestionId")
                     .HasColumnType("integer")
                     .HasColumnName("question_id");
+
+                b.Property<double?>("EarnedShare")
+                    .HasColumnType("double precision")
+                    .HasColumnName("earned_share");
 
                 b.Property<bool>("IsSelfAssessed")
                     .HasColumnType("boolean")

@@ -5,8 +5,8 @@ using OnlineExamer.Domain;
 namespace OnlineExamer.Infrastructure.Seeding;
 
 /// <summary>
-/// Recognizes the exams that came with the site in databases that did not keep that. An exam with any other wording was
-/// changed by an admin.
+/// Recognizes the exams that came with the site in databases that did not keep that. An exam with any other wording, or with
+/// points for an open question, which those databases could not have, was made or changed by an admin.
 /// </summary>
 internal static class SeedFingerprint
 {
@@ -27,10 +27,15 @@ internal static class SeedFingerprint
         "9876FE31AA67D070CEA9C430BFEA861B4C7764EFBE0468E5BAB05CD71DB5BFB5",
     ];
 
-    public static bool IsSeed(Exam exam, Exam source)
+    /// <param name="source">
+    /// The exam from the file, if the file was loaded into this database before. Without that, an exam with the same wording
+    /// was imported by an admin.
+    /// </param>
+    public static bool IsSeed(Exam exam, Exam? source)
     {
         var fingerprint = Of(exam);
-        return fingerprint == Of(source) || FirstVersion.Contains(fingerprint);
+        return !exam.Questions.Any(question => question.IsText)
+            && (FirstVersion.Contains(fingerprint) || (source is not null && fingerprint == Of(source)));
     }
 
     private static string Of(Exam exam)

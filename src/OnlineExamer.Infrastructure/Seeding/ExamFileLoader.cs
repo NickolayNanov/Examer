@@ -82,13 +82,13 @@ public sealed class ExamFileLoader(
                     context.Exams.Add(exam);
                 }
 
-                loaded.Add(new LoadedExam(seeded, exam, isLinked));
+                loaded.Add(new LoadedExam(seeded, exam, isKnown, isLinked));
             }
 
             await UpdateAsync(loaded, cancellationToken);
             await context.SaveChangesAsync(cancellationToken);
 
-            foreach (var (seeded, exam, _) in loaded)
+            foreach (var (seeded, exam, _, _) in loaded)
             {
                 if (exam.Id > 0)
                 {
@@ -124,13 +124,13 @@ public sealed class ExamFileLoader(
             .ToListAsync(cancellationToken);
         foreach (var exam in exams)
         {
-            var (seeded, source, isLinked) = newer[exam.Id];
-            if (!isLinked && !SeedFingerprint.IsSeed(exam, source))
+            var (seeded, source, isKnown, isLinked) = newer[exam.Id];
+            if (!isLinked && !(SeedFingerprint.IsSeed(exam, isKnown ? source : null) && exam.TryUpdate(source)))
             {
                 logger.LogInformation("Exam {ExamId} is not the one from {FileName}, so it stays as it is.", exam.Id, seeded.FileName);
                 seeded.ExamId = null;
             }
-            else if (!exam.TryUpdate(source))
+            else if (isLinked && !exam.TryUpdate(source))
             {
                 logger.LogWarning("Exam {ExamId} differs from {FileName}, so it was not updated.", exam.Id, seeded.FileName);
             }

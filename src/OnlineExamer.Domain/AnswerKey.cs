@@ -22,8 +22,11 @@ public sealed partial class AnswerKey
         return new AnswerKey(lines.Length == 0 ? [new AnswerKeyPart("", [], false)] : [.. lines.Select(ParseLine)]);
     }
 
-    /// <summary>The points for what the student wrote in each part. Every right item gives an equal share.</summary>
-    public int Score(IReadOnlyList<string> answers, int points)
+    /// <summary>The points for what the student wrote in each part.</summary>
+    public int Score(IReadOnlyList<string> answers, int points) => PointsFor(Share(answers), points);
+
+    /// <summary>How much of the answer is right, from 0 to 1. Every right item gives an equal share.</summary>
+    internal double Share(IReadOnlyList<string> answers)
     {
         if (!CanCheck)
         {
@@ -31,8 +34,12 @@ public sealed partial class AnswerKey
         }
 
         var right = Parts.Select((part, index) => index < answers.Count ? part.CountRight(answers[index]) : 0).Sum();
-        return (int)Math.Round((double)points * right / Parts.Sum(part => part.Items.Count), MidpointRounding.AwayFromZero);
+        return (double)right / Parts.Sum(part => part.Items.Count);
     }
+
+    /// <summary>Whole points. The inner rounding removes the tiny error of a share such as 1/6, so a half still goes up.</summary>
+    internal static int PointsFor(double share, int points) =>
+        (int)Math.Round(Math.Round(share * points, 9), MidpointRounding.AwayFromZero);
 
     /// <summary>The key as a person would write it.</summary>
     public string Describe() => string.Join('\n', Parts.Select(part => part.Describe()));

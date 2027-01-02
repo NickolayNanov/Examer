@@ -44,6 +44,7 @@ public class AnswerKeyTests
     [InlineData("килийно ; XVI век | 16 век", "16 век, килийно", 3)]
     [InlineData("2 > 1 > 3", "2, 1, 3", 3)]
     [InlineData("2 > 1 > 3", "1, 2, 3", 0)]
+    [InlineData("1 ; 2 ; 3 ; 4 ; 5 ; 6", "1", 1)] // Half a point goes up.
     public void Several_answers_share_the_points(string key, string answer, int points) =>
         Assert.Equal(points, AnswerKey.Parse(key).Score([answer], 3));
 

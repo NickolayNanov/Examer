@@ -3,6 +3,8 @@ using Microsoft.EntityFrameworkCore;
 using OnlineExamer.Application.Attempts;
 using OnlineExamer.Application.Attempts.Models;
 using OnlineExamer.Application.Common;
+using OnlineExamer.Application.Exams;
+using OnlineExamer.Application.Exams.Models;
 using OnlineExamer.Infrastructure.Persistence;
 using OnlineExamer.Infrastructure.Seeding;
 using OnlineExamer.Tests;
@@ -48,8 +50,8 @@ public sealed class ExamUpdateTests : IAsyncLifetime
         var student = await app.CreateUserAsync();
         await ExecuteAsync("""
             UPDATE questions SET points = 0, answer_key = NULL WHERE type = 'Open';
+            UPDATE seeded_exams SET content_hash = '', exam_id = NULL;
             """);
-        await ForgetFilesAsync();
         var old = await StartAsync(student, "balgarski-ezik", "2013");
         Assert.DoesNotContain(old.Questions, question => question.Boxes.Count > 0);
         var question = old.Questions.First(question => question.Options.Count > 0);
@@ -67,8 +69,11 @@ public sealed class ExamUpdateTests : IAsyncLifetime
     [Fact]
     public async Task An_exam_that_an_admin_reworded_is_not_replaced_when_the_link_to_its_file_is_missing()
     {
-        await ExecuteAsync("UPDATE questions SET text = 'Моят въпрос' WHERE number = 1;");
-        await ForgetFilesAsync();
+        await ExecuteAsync("""
+            UPDATE questions SET points = 0, answer_key = NULL WHERE type = 'Open';
+            UPDATE questions SET text = 'Моят въпрос' WHERE number = 1;
+            UPDATE seeded_exams SET content_hash = '', exam_id = NULL;
+            """);
 
         await LoadFilesAsync();
         await ChangeChemistryAsync(PointsColumn, 8);
@@ -76,6 +81,42 @@ public sealed class ExamUpdateTests : IAsyncLifetime
         var student = await app.CreateUserAsync();
         Assert.Equal("Моят въпрос", (await StartAsync(student, "balgarski-ezik", "2013")).Questions[0].Text);
         Assert.Equal("Моят въпрос", (await StartAsync(student, "himia", "2019")).Questions[0].Text);
+    }
+
+    [Fact]
+    public async Task An_exam_that_an_admin_imported_first_is_not_replaced_by_its_file()
+    {
+        const string musicFile = "Музика_2022.xlsx";
+        var admin = await app.CreateUserAsync(isAdmin: true);
+        await using (var workbook = File.OpenRead(ExamFolder.File(musicFile)))
+        {
+            var imported = await app.AsAsync<IExamAdminService, ImportResult>(
+                admin, service => service.ImportAsync(workbook, musicFile, false, Cancellation));
+            Assert.Equal(ImportStatus.Imported, imported.Status);
+        }
+
+        await ExecuteAsync("UPDATE questions SET points = 7 WHERE exam_id = (SELECT max(id) FROM exams);");
+        CopyToFolder(musicFile);
+        await LoadFilesAsync();
+
+        var student = await app.CreateUserAsync();
+        var exam = await StartAsync(student, "muzika", "2022");
+        Assert.All(exam.Questions, question => Assert.Equal(7, question.Points));
+    }
+
+    [Fact]
+    public async Task Changing_the_points_and_changing_them_back_gives_the_same_score()
+    {
+        var student = await app.CreateUserAsync();
+        var (attemptId, _) = await SubmitChemistryAsync(student, ["2", "4", "5", "6"]);
+        var before = (await ReviewAsync(student, attemptId)).Attempt;
+        Assert.Equal(3, before.Score);
+
+        await ChangeChemistryAsync(PointsColumn, 2);
+        await ChangeChemistryAsync(PointsColumn, 4);
+
+        var after = (await ReviewAsync(student, attemptId)).Attempt;
+        Assert.Equal((3, before.MaxScore), (after.Score, after.MaxScore));
     }
 
     [Fact]
@@ -110,7 +151,7 @@ public sealed class ExamUpdateTests : IAsyncLifetime
         var skipped = (await ReviewAsync(other, skippedId)).Attempt;
         Assert.Equal((0, before.MaxScore + 4), (skipped.Score, skipped.MaxScore));
 
-        // The student gave the points, so they stay, but not above the new maximum.
+        // The student gave all the points, so it is still all of them.
         Assert.True((await AssessAsync(student, attemptId, questionId, 8)).Succeeded);
         await ChangeChemistryAsync(PointsColumn, 5);
         var assessed = (await ReviewAsync(student, attemptId)).Attempt;
@@ -136,9 +177,6 @@ public sealed class ExamUpdateTests : IAsyncLifetime
     }
 
     private void CopyToFolder(string file) => File.Copy(ExamFolder.File(file), Path.Combine(folder.FullName, file));
-
-    /// <summary>Makes the database look like one from before the site kept which exam came from which file.</summary>
-    private Task ForgetFilesAsync() => ExecuteAsync("UPDATE seeded_exams SET content_hash = '', exam_id = NULL;");
 
     private async Task<(int AttemptId, int QuestionId)> SubmitChemistryAsync(TestUser student, string[] answer)
     {
